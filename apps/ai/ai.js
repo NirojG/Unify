@@ -334,7 +334,7 @@ function addMessage(role, text, actions = []) {
   return article;
 }
 function renderAssistant(data) {
-    const reply = addMessage("assistant", data.reply, data.suggested_actions);
+    const reply = addMessage("assistant", UnifyAIText.normaliseReply(data.reply), data.suggested_actions);
     if (Array.isArray(data.sources) && data.sources.length) {
       const sources = document.createElement("div");
       sources.className = "source-links";
