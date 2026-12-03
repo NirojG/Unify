@@ -1,0 +1,80 @@
+.notification-shortcut { display: inline-flex; gap: 4px; align-items: center; min-height: 40px; padding: 8px; color: var(--blue); text-decoration: none; }
+.social-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; background: var(--blue); color: white; border-radius: 999px; font-size: .65rem; font-weight: 700; }
+.social-count[hidden] { display: none; }
+.people-search { margin: 20px 0 12px; max-width: 500px; }
+.people-search label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+.people-search > div { display: flex; gap: 8px; }
+.people-search input { min-width: 0; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: .875rem; }
+.person-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: .875rem; }
+.people-results { max-width: 500px; margin-bottom: 20px; }
+.inbox-layout { display: grid; gap: 20px; align-items: start; }
+.inbox-sidebar { background: white; border: 1px solid var(--line); border-radius: 18px; padding: 16px; max-height: 380px; overflow-y: auto; }
+.inbox-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inbox-sidebar h2 { font-size: .85rem; margin: 0; }
+.inbox-sidebar h2.listing-inbox-title { margin: 24px 0 8px; }
+.social-text-button,.message-report-link { background: transparent; border: 0; color: var(--blue); padding: 8px 4px; min-height: 36px; font-family: inherit; font-size: .75rem; cursor: pointer; }
+.social-text-link { color: var(--blue); font-size: .75rem; }
+.inbox-item { position: relative; display: block; width: 100%; padding: 14px 28px 14px 10px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: white; border-radius: 10px; color: var(--ink); cursor: pointer; font-family: inherit; }
+.inbox-item strong { display: block; font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.inbox-item small { color: var(--muted); font-size: .72rem; }
+.inbox-item > .social-count { position: absolute; right: 4px; top: 16px; }
+.inbox-item[aria-pressed="true"],.inbox-item:hover { background: #edf6fc; }
+.social-conversation { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 18px; padding: 16px; scroll-margin-top: 20px; }
+.social-empty { text-align: center; padding: 45px 10px; color: var(--muted); }
+.social-empty h2 { color: var(--ink); font-size: 1.1rem; }
+.social-empty p { font-size: .85rem; line-height: 1.8; }
+.social-thread-heading { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.social-thread-heading h2 { font-size: 1.05rem; overflow-wrap: anywhere; margin: 0; }
+.social-thread-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.social-thread-actions .secondary-button { font-size: .75rem; min-height: 38px; padding: 8px 10px; }
+.social-thread-notice { font-size: .75rem; color: var(--muted); line-height: 1.7; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.social-message-list { max-height: min(460px, 55dvh); min-height: 120px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 6px 4px; }
+.social-message { position: relative; align-self: flex-start; background: var(--canvas); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 12px 14px; max-width: 94%; flex-shrink: 0; }
+.social-message.mine { align-self: flex-end; background: #edf8f4; border-color: #d3ebe2; border-radius: 14px 14px 4px 14px; }
+.social-message strong { font-size: .75rem; }
+.social-message p { font-size: .875rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; margin: 5px 0; }
+.social-message small { font-size: .65rem; color: var(--muted); }
+.message-report-link { display: block; color: var(--muted); min-height: 30px; padding-bottom: 0; font-size: .65rem; }
+.social-message-form { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
+.social-message-form[hidden] { display: none; }
+.social-message-form label { width: 100%; font-size: .75rem; color: var(--muted); }
+.social-message-form textarea { min-width: 0; flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: inherit; font-size: 1rem; resize: vertical; }
+.social-message-form > button { align-self: flex-end; border: 0; cursor: pointer; }
+.notification-list { display: grid; gap: 10px; }
+.notification-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 18px 22px; background: white; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); font-family: inherit; cursor: pointer; }
+.notification-item.unread { background: #edf6fc; border-color: #b6d5e8; }
+.notification-item strong { font-size: .875rem; }
+.notification-item span { font-size: .8rem; }
+.notification-item small { font-size: .7rem; color: var(--muted); }
+.compact-social-dialog { width: min(430px,calc(100vw - 28px)); }
+@media(min-width:1000px) {
+  .inbox-layout { grid-template-columns: minmax(230px, .75fr) minmax(0, 1.6fr); }
+  .inbox-sidebar { max-height: 700px; }
+}
+@media(max-width:600px) {
+  .dash-account #accountName { display: none; }
+  .social-message-form textarea { font-size: 1rem; }
+}
+
+.view-inbox .unify-assistant-launcher { display: none; }
+.people-search .secondary-button { white-space: nowrap; }
+
+.inbox-back { display: none; }
+@media (max-width: 999px) {
+  .view-inbox:not(.inbox-conversation-open) #socialConversation { display: none; }
+  .view-inbox.inbox-conversation-open .inbox-sidebar,
+  .view-inbox.inbox-conversation-open #peopleForm,
+  .view-inbox.inbox-conversation-open #peopleResults,
+  .view-inbox.inbox-conversation-open #socialSection > .dash-section-heading { display: none; }
+  .view-inbox.inbox-conversation-open .social-conversation { display: flex; flex-direction: column; height: min(760px, calc(100dvh - 40px)); }
+  .inbox-back { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin: -4px 0 8px; padding: 8px 0; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: .8rem; cursor: pointer; }
+  .inbox-back::before { content: "\2190"; margin-right: 8px; }
+  .social-message-list { flex: 1; min-height: 100px; max-height: none; }
+  .social-thread-heading,.social-thread-notice,.social-message-form,.inbox-back { flex-shrink: 0; }
+  .social-message-form textarea { max-height: 120px; }
+  .social-conversation > .form-hint:empty { display: none; }
+  .inbox-sidebar { max-height: none; }
+}
+
+.post-like-button { border: 1px solid var(--line); border-radius: 10px; min-height: 40px; padding: 8px 12px; color: var(--muted); background: white; font-family: inherit; font-size: .78rem; cursor: pointer; }
+.post-like-button[aria-pressed="true"] { background: var(--mint); border-color: #b7dfd0; color: var(--mint-ink); }

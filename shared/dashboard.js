@@ -281,6 +281,7 @@ function renderPosts() {
     const actions = node("div", undefined, "detail-actions");
     if (post.kind === "forum" && post.state === "active")
       actions.append(voteControls(post, "post"));
+    if (post.kind !== "forum" && post.state === "active") actions.append(likePostButton(post));
     actions.append(button("View post", () => showPost(post)));
     if (user?.id === post.owner_id && ["active", "closed"].includes(post.state)) {
       const tools = node("div", undefined, "post-owner-tools");
@@ -316,6 +317,12 @@ function renderPosts() {
       save.setAttribute("aria-pressed", String(Boolean(Number(post.saved))));
       actions.append(save);
     }
+    if (user && user.id !== post.owner_id && post.state === "active") {
+      const messageAuthor = button("Message author", () => window.UnifySocial.connect({id:post.owner_id,name:post.author}), "post-edit-link");
+      actions.append(messageAuthor);
+    }
+    if (user && post.kind === "activities" && (user.id === post.owner_id || Number(post.joined)))
+      actions.append(button("Group chat", () => window.UnifySocial.openActivity(post.id), "post-edit-link"));
     footer.append(actions);
     card.append(footer);
     $("postGrid").append(card);
@@ -415,6 +422,7 @@ async function showPost(post) {
   $("rentalStart").value = "";
   $("rentalEnd").value = "";
   if (post.state === "active") {
+    if (post.kind !== "forum") $("detailActions").append(likePostButton(post));
     if (post.kind === "forum")
       $("detailActions").append(voteControls(post, "post"));
     if (user?.id === post.owner_id) {
@@ -486,12 +494,35 @@ async function showPost(post) {
   }
   if (user?.id === post.owner_id && ["active", "closed"].includes(post.state))
     $("detailActions").append(button("Delete post", () => confirmPostDeletion(post), "delete-post-link"));
+  if (user && user.id !== post.owner_id && post.state === "active")
+    $("detailActions").append(button("Message " + post.author, () => {
+      $("detailDialog").close();
+      window.UnifySocial.connect({id:post.owner_id,name:post.author});
+    }));
+  if (user && post.kind === "activities" && (user.id === post.owner_id || Number(post.joined)))
+    $("detailActions").append(button("Open activity chat", async () => {
+      $("detailDialog").close();
+      await window.UnifySocial.openActivity(post.id);
+    }));
   if (!user)
     $("detailActions").append(
       link("Sign in to join in", "/auth.html", "account-link"),
     );
   if (!$("detailDialog").open) $("detailDialog").showModal();
   await loadComments(post.id);
+}
+function likePostButton(post) {
+  const control = button("", async () => {
+    if (!needUser()) return;
+    const result = await UnifyAccount.request("post-vote", {id:post.id,value:Number(post.my_vote)===1?0:1});
+    post.my_vote=result.my_vote;post.score=result.score;refresh();
+  }, "post-like-button");
+  function refresh() {
+    control.textContent=(Number(post.my_vote)===1?"Liked":"Like")+(Number(post.score)>0?" "+Number(post.score):"");
+    control.setAttribute("aria-label",(Number(post.my_vote)===1?"Unlike ":"Like ")+post.title);
+    control.setAttribute("aria-pressed",String(Number(post.my_vote)===1));
+  }
+  refresh();return control;
 }
 function voteControls(item, type) {
   const group = node("div", undefined, "vote-controls");
@@ -895,6 +926,7 @@ async function loadReports() {
         );
       $("reportList").append(card);
     }
+    await window.UnifySocial.loadMessageReports();
   } catch (error) {
     $("reportList").textContent = error.message;
   }
@@ -930,6 +962,12 @@ async function navigate() {
     }
     return;
   }
+  if (/^inbox=[a-f0-9]{32}$/.test(deepLink)) {
+    history.replaceState(null, "", "#inbox");
+    await navigate();
+    if (user) await window.UnifySocial.openThread(deepLink.slice(6));
+    return;
+  }
   route = location.hash.slice(1) || "home";
   if (
     ![
@@ -940,6 +978,8 @@ async function navigate() {
       "studies",
       "profile",
       "requests",
+      "inbox",
+      "notifications",
       "saved",
       "mine",
       "moderation",
@@ -947,6 +987,7 @@ async function navigate() {
     ].includes(route)
   )
     route = "home";
+  document.body.classList.toggle("view-inbox",route==="inbox");
   loadVersion++;
   tabTransition?.cancel();
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -962,6 +1003,8 @@ async function navigate() {
     "aiSection",
     "resources",
     "requestsSection",
+    "socialSection",
+    "notificationsSection",
     "profileSection",
     "moderationSection",
     "studiesSection",
@@ -995,6 +1038,12 @@ async function navigate() {
       $("profileUniversity").value = user.university;
       $("profileCity").value = user.city;
     }
+  } else if (route === "inbox") {
+    $("socialSection").hidden = false;
+    await window.UnifySocial.showInbox();
+  } else if (route === "notifications") {
+    $("notificationsSection").hidden = false;
+    await window.UnifySocial.showNotifications();
   } else if (route === "requests") {
     $("requestsSection").hidden = false;
     if (user) await loadRequests();
@@ -1094,6 +1143,7 @@ $("passwordResetLink").onclick = async (event) => {
     );
   }
   updateAccount();
+  window.UnifySocial.init({user, openListing:openThread});
   ready = true;
   await navigate();
 })();

@@ -15,12 +15,14 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/assets/brand.css?v=20261203-chat" />
-    <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-owner-tools" />
+    <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-inbox" />
     <script defer src="/assets/icons.js"></script>
     <script defer src="/assets/account.js?v=20261203-chat"></script>
     <script defer src="/assets/profile-options.js?v=20261203"></script>
     <script defer src="/assets/profile-picker.js?v=20261203"></script>
-    <script defer src="/assets/dashboard.js?v=20261203-owner-tools"></script>
+    <link rel="stylesheet" href="/assets/social.css?v=20261203-inbox" />
+    <script defer src="/assets/social.js?v=20261203-inbox"></script>
+    <script defer src="/assets/dashboard.js?v=20261203-inbox"></script>
     <script defer src="/assets/routes.js"></script>
       <link rel="stylesheet" href="/assets/assistant.css?v=20261203-compact" />
     <script defer src="/assets/assistant.js?v=20261203-compact"></script>
@@ -38,6 +40,7 @@
         /><span class="brand-label">Your space</span></a
       >
       <div class="dash-account">
+        <a href="#notifications" class="notification-shortcut" aria-label="Notifications"><span data-icon="bell" aria-hidden="true"></span><span id="notificationBadge" class="social-count" hidden>0</span></a>
         <span id="accountName"></span
         ><a class="account-link" href="/auth.html" id="accountButton"
           >Sign in</a
@@ -91,6 +94,8 @@
           ><span>Health &amp; essentials</span></a
         >
         <div class="nav-separator"></div>
+        <a href="#inbox" data-route="inbox"><span class="nav-icon" data-icon="inbox" aria-hidden="true"></span><span>Inbox</span></a>
+        <a href="#notifications" data-route="notifications"><span class="nav-icon" data-icon="bell" aria-hidden="true"></span><span>Notifications</span><span id="navNotificationBadge" class="social-count" hidden>0</span></a>
         <a href="#saved" data-route="saved"
           ><span class="nav-icon" data-icon="saved" aria-hidden="true"></span
           ><span>Saved posts</span></a
@@ -300,6 +305,18 @@
               ><strong>Living in Finland</strong><span>InfoFinland</span></a
             >
           </div>
+        </section>
+        <section id="socialSection" hidden>
+          <div class="dash-section-heading"><div><p class="small-tag">YOUR CONVERSATIONS</p><h1>Your inbox</h1><p>Connect, organise activities, and follow up on listings.</p></div><button id="openBlockedUsers" class="secondary-button" type="button">Blocked accounts</button></div>
+          <p id="socialStatus" class="form-hint" role="status"></p>
+          <form id="peopleForm" class="people-search"><label for="peopleSearch">Find someone in the community</label><div><input id="peopleSearch" type="search" placeholder="Search by name" maxlength="80" minlength="2" required /><button class="secondary-button" type="submit">Find people</button></div></form>
+          <div id="peopleResults" class="people-results" aria-live="polite"></div>
+          <div class="inbox-layout"><div class="inbox-sidebar"><div class="inbox-list-heading"><h2>Messages &amp; activities</h2><button id="refreshInbox" class="social-text-button" type="button">Refresh</button></div><div id="inboxList"></div><button id="moreInbox" class="secondary-button" type="button" hidden>More conversations</button><h2 class="listing-inbox-title">Listing conversations</h2><a class="social-text-link" href="#requests">Manage listing requests</a><div id="inboxListings"></div></div>
+          <section id="socialConversation" class="social-conversation" aria-label="Selected conversation"><div class="social-empty"><span data-icon="inbox" aria-hidden="true"></span><h2>A place to keep in touch.</h2><p>Choose a conversation or message a community member. New connections start with a request.</p></div></section></div>
+        </section>
+        <section id="notificationsSection" hidden>
+          <div class="dash-section-heading"><div><p class="small-tag">STAY IN THE LOOP</p><h1>Notifications</h1><p>Replies, upvotes, messages and updates from your community.</p></div><button id="readAllNotifications" class="secondary-button" type="button">Mark all read</button></div>
+          <p id="notificationStatus" class="form-hint" role="status"></p><div id="notificationList" class="notification-list"></div><button id="moreNotifications" class="secondary-button" type="button" hidden>More notifications</button>
         </section>
         <section id="requestsSection" hidden>
           <div class="dash-section-heading">
@@ -561,6 +578,9 @@
         ><button class="account-link" type="submit">Send message</button>
       </form>
     </dialog>
+    <dialog id="connectDialog" class="app-dialog compact-social-dialog" aria-labelledby="connectTitle"><div class="dialog-header"><h2 id="connectTitle">Start a conversation</h2><button type="button" class="close-dialog" aria-label="Close message request">×</button></div><p class="form-hint">Send a short introduction. You can continue chatting after they accept.</p><form id="connectForm" class="stack-form"><label>Your introduction<textarea id="connectMessage" maxlength="2000" rows="3" required placeholder="Say hello and explain why you would like to connect."></textarea></label><p id="connectStatus" class="form-error" role="status"></p><button class="account-link" type="submit">Send message request</button></form></dialog>
+    <dialog id="blockedDialog" class="app-dialog compact-social-dialog" aria-labelledby="blockedTitle"><div class="dialog-header"><h2 id="blockedTitle">Blocked accounts</h2><button type="button" class="close-dialog" aria-label="Close blocked accounts">×</button></div><p class="form-hint">Blocking stops new messages and requests between you. Unblocking restores an already accepted connection.</p><div id="blockedList"></div></dialog>
+    <dialog id="messageReportDialog" class="app-dialog compact-social-dialog" aria-labelledby="messageReportTitle"><div class="dialog-header"><h2 id="messageReportTitle">Report this message</h2><button class="close-dialog" type="button" aria-label="Close message report">×</button></div><p class="form-hint">This message and your reason will be shared with Unify moderators. The rest of the private conversation is not included.</p><form id="messageReportForm" class="stack-form"><label>Reason<textarea id="messageReportReason" rows="3" maxlength="500" required></textarea></label><p id="messageReportStatus" class="form-error" role="status"></p><button type="submit" class="account-link">Send report</button></form></dialog>
     <dialog id="deletePostDialog" class="app-dialog delete-post-dialog" aria-labelledby="deletePostTitle" aria-describedby="deletePostDescription">
       <h2 id="deletePostTitle">Delete this post?</h2>
       <p id="deletePostName"></p>
