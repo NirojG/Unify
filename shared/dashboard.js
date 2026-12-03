@@ -318,7 +318,7 @@ function renderPosts() {
       actions.append(save);
     }
     if (user && user.id !== post.owner_id && post.state === "active") {
-      const messageAuthor = button("Message author", () => window.UnifySocial.connect({id:post.owner_id,name:post.author}), "post-edit-link");
+      const messageAuthor = button("Connect / message", () => window.UnifySocial.connect({id:post.owner_id,name:post.author}), "post-edit-link");
       actions.append(messageAuthor);
     }
     if (user && post.kind === "activities" && (user.id === post.owner_id || Number(post.joined)))
@@ -495,7 +495,7 @@ async function showPost(post) {
   if (user?.id === post.owner_id && ["active", "closed"].includes(post.state))
     $("detailActions").append(button("Delete post", () => confirmPostDeletion(post), "delete-post-link"));
   if (user && user.id !== post.owner_id && post.state === "active")
-    $("detailActions").append(button("Message " + post.author, () => {
+    $("detailActions").append(button("Connect / message " + post.author, () => {
       $("detailDialog").close();
       window.UnifySocial.connect({id:post.owner_id,name:post.author});
     }));
@@ -979,6 +979,7 @@ async function navigate() {
       "profile",
       "requests",
       "inbox",
+      "connections",
       "notifications",
       "saved",
       "mine",
@@ -1004,6 +1005,7 @@ async function navigate() {
     "resources",
     "requestsSection",
     "socialSection",
+    "networkSection",
     "notificationsSection",
     "profileSection",
     "moderationSection",
@@ -1024,6 +1026,7 @@ async function navigate() {
     else guestGate($("studyContent"));
   } else if (route === "profile") {
     $("profileSection").hidden = false;
+    document.querySelectorAll(".profile-network-card").forEach(card=>card.hidden=!user);
     if (!user) {
       $("profileForm").hidden = true;
       if (!$("profileSection").querySelector(".empty-state")) {
@@ -1037,7 +1040,11 @@ async function navigate() {
       $("profileEmail").value = user.email;
       $("profileUniversity").value = user.university;
       $("profileCity").value = user.city;
+      await window.UnifyNetwork.loadProfile();
     }
+  } else if (route === "connections") {
+    $("networkSection").hidden = false;
+    await window.UnifyNetwork.show();
   } else if (route === "inbox") {
     $("socialSection").hidden = false;
     await window.UnifySocial.showInbox();
@@ -1102,6 +1109,7 @@ $("profileForm").onsubmit = async (event) => {
       city: $("profileCity").value,
     });
     user = data.user;
+    window.UnifyNetwork.init(user);
     updateAccount();
     status("Your profile has been saved.");
   });
@@ -1143,6 +1151,7 @@ $("passwordResetLink").onclick = async (event) => {
     );
   }
   updateAccount();
+  window.UnifyNetwork.init(user);
   window.UnifySocial.init({user, openListing:openThread});
   ready = true;
   await navigate();

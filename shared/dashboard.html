@@ -16,13 +16,15 @@
     />
     <link rel="stylesheet" href="/assets/brand.css?v=20261203-chat" />
     <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-inbox" />
-    <script defer src="/assets/icons.js?v=20261203-inbox"></script>
+    <script defer src="/assets/icons.js?v=20261204-network"></script>
     <script defer src="/assets/account.js?v=20261203-chat"></script>
     <script defer src="/assets/profile-options.js?v=20261203"></script>
     <script defer src="/assets/profile-picker.js?v=20261203"></script>
-    <link rel="stylesheet" href="/assets/social.css?v=20261203-inbox" />
-    <script defer src="/assets/social.js?v=20261203-inbox2"></script>
-    <script defer src="/assets/dashboard.js?v=20261203-inbox"></script>
+    <link rel="stylesheet" href="/assets/social.css?v=20261204-network" />
+    <link rel="stylesheet" href="/assets/network.css?v=20261204-network" />
+    <script defer src="/assets/network.js?v=20261204-network"></script>
+    <script defer src="/assets/social.js?v=20261204-network"></script>
+    <script defer src="/assets/dashboard.js?v=20261204-network"></script>
     <script defer src="/assets/routes.js"></script>
       <link rel="stylesheet" href="/assets/assistant.css?v=20261203-compact" />
     <script defer src="/assets/assistant.js?v=20261203-compact"></script>
@@ -94,6 +96,7 @@
           ><span>Health &amp; essentials</span></a
         >
         <div class="nav-separator"></div>
+        <a href="#connections" data-route="connections"><span class="nav-icon" data-icon="people" aria-hidden="true"></span><span>Connections</span><span id="connectionBadge" class="social-count" hidden>0</span></a>
         <a href="#inbox" data-route="inbox"><span class="nav-icon" data-icon="inbox" aria-hidden="true"></span><span>Inbox</span></a>
         <a href="#notifications" data-route="notifications"><span class="nav-icon" data-icon="bell" aria-hidden="true"></span><span>Notifications</span><span id="navNotificationBadge" class="social-count" hidden>0</span></a>
         <a href="#saved" data-route="saved"
@@ -306,16 +309,25 @@
             >
           </div>
         </section>
+        <section id="networkSection" hidden>
+          <div class="dash-section-heading"><div><p class="small-tag">MEET YOUR COMMUNITY</p><h1>Connections</h1><p>Find people, connect, then keep in touch.</p></div><button id="networkBlocked" class="secondary-button" type="button">Blocked accounts</button></div>
+          <nav class="network-tabs" aria-label="Connections views"><button type="button" data-network-view="discover" aria-pressed="true">Find people</button><button type="button" data-network-view="accepted" aria-pressed="false">My connections</button><button type="button" data-network-view="received" aria-pressed="false">Requests <span id="networkRequestCount" hidden>0</span></button><button type="button" data-network-view="sent" aria-pressed="false">Sent</button></nav>
+          <form id="networkSearchForm" class="network-search"><label for="networkSearch">Search people</label><div><input id="networkSearch" type="search" placeholder="Name, shared university or city" maxlength="80" autocomplete="off" /><button class="secondary-button" type="submit">Search</button></div></form>
+          <p id="networkStatus" class="form-hint" role="status"></p><div id="networkPeople" class="network-people"></div><button id="networkMore" class="secondary-button" type="button" hidden>More people</button>
+          <p class="network-privacy-note">You control whether people can find you and which profile details you share. <a href="#profile">Manage your profile</a></p>
+        </section>
         <section id="socialSection" hidden>
-          <div class="dash-section-heading"><div><p class="small-tag">YOUR CONVERSATIONS</p><h1>Your inbox</h1><p>Connect, organise activities, and follow up on listings.</p></div><button id="openBlockedUsers" class="secondary-button" type="button">Blocked accounts</button></div>
+          <div class="dash-section-heading"><div><p class="small-tag">KEEP IN TOUCH</p><h1>Inbox</h1><p>Your conversations, in one place.</p></div><a href="#connections" class="secondary-link">Find connections</a><button id="openBlockedUsers" class="social-text-button" type="button">Blocked accounts</button></div>
           <p id="socialStatus" class="form-hint" role="status"></p>
-          <form id="peopleForm" class="people-search"><label for="peopleSearch">Find someone in the community</label><div><input id="peopleSearch" type="search" placeholder="Search by name" maxlength="80" minlength="2" required /><button class="secondary-button" type="submit">Find people</button></div></form>
-          <div id="peopleResults" class="people-results" aria-live="polite"></div>
-          <div class="inbox-layout"><div class="inbox-sidebar"><div class="inbox-list-heading"><h2>Messages &amp; activities</h2><button id="refreshInbox" class="social-text-button" type="button">Refresh</button></div><div id="inboxList"></div><button id="moreInbox" class="secondary-button" type="button" hidden>More conversations</button><h2 class="listing-inbox-title">Listing conversations</h2><a class="social-text-link" href="#requests">Manage listing requests</a><div id="inboxListings"></div></div>
-          <section id="socialConversation" class="social-conversation" aria-label="Selected conversation"><div class="social-empty"><span data-icon="inbox" aria-hidden="true"></span><h2>A place to keep in touch.</h2><p>Choose a conversation or message a community member. New connections start with a request.</p></div></section></div>
+          <div class="inbox-layout"><div class="inbox-sidebar"><div class="inbox-list-heading"><h2>Conversations</h2><button id="refreshInbox" class="social-text-button" type="button">Refresh</button></div>
+          <nav class="inbox-filters" aria-label="Conversation types"><button type="button" data-inbox-view="personal" aria-pressed="true">Personal</button><button type="button" data-inbox-view="activity" aria-pressed="false">Groups</button><button type="button" data-inbox-view="listing" aria-pressed="false">Listings</button></nav>
+          <label class="sr-only" for="inboxSearch">Search conversations</label><input id="inboxSearch" class="inbox-search" type="search" placeholder="Search conversations" maxlength="120" />
+          <div id="inboxList"></div><button id="moreInbox" class="secondary-button" type="button" hidden>More conversations</button><div id="inboxListings" hidden></div></div>
+          <section id="socialConversation" class="social-conversation" aria-label="Selected conversation"><div class="social-empty"><span data-icon="inbox" aria-hidden="true"></span><h2>Choose a conversation.</h2><p>Connect with someone first to start a personal chat, or open a group you've joined.</p><a href="#connections" class="social-text-link">Find connections</a></div></section></div>
         </section>
         <section id="notificationsSection" hidden>
           <div class="dash-section-heading"><div><p class="small-tag">STAY IN THE LOOP</p><h1>Notifications</h1><p>Replies, upvotes, messages and updates from your community.</p></div><button id="readAllNotifications" class="secondary-button" type="button">Mark all read</button></div>
+          <nav class="network-tabs notification-filters" aria-label="Notification filters"><button type="button" data-notification-filter="all" aria-pressed="true">All</button><button type="button" data-notification-filter="unread" aria-pressed="false">Unread</button><button type="button" data-notification-filter="connections" aria-pressed="false">Connections</button><button type="button" data-notification-filter="messages" aria-pressed="false">Messages</button><button type="button" data-notification-filter="activity" aria-pressed="false">Activity</button></nav>
           <p id="notificationStatus" class="form-hint" role="status"></p><div id="notificationList" class="notification-list"></div><button id="moreNotifications" class="secondary-button" type="button" hidden>More notifications</button>
         </section>
         <section id="requestsSection" hidden>
@@ -345,6 +357,8 @@
               <p>Update your profile and manage your session.</p>
             </div>
           </div>
+          <section class="profile-network-card" aria-labelledby="profilePhotoTitle"><h2 id="profilePhotoTitle">Profile photo</h2><div class="profile-photo-row"><div id="profilePhotoPreview"></div><div><p>Optional. Your photo is visible to signed-in Unify members.</p><label class="secondary-button photo-choose" for="profilePhotoInput">Choose photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" /><button id="saveProfilePhoto" type="button" class="account-link" hidden>Save photo</button><button id="removeProfilePhoto" type="button" class="social-text-button" hidden>Remove photo</button></div></div><p id="profilePhotoStatus" role="status" class="form-hint"></p></section>
+          <form id="networkPrivacyForm" class="profile-network-card"><h2>Connections privacy</h2><label><input id="networkDiscoverable" type="checkbox" /> Let signed-in members find me by name</label><label><input id="networkShowUniversity" type="checkbox" /> Show my university to other members</label><label><input id="networkShowCity" type="checkbox" /> Show my city to other members</label><p class="form-hint">University and city stay hidden unless you choose to share them. Hiding from search does not remove existing connections.</p><p id="networkPrivacyStatus" role="status" class="form-hint"></p><button class="secondary-button" type="submit">Save privacy settings</button></form>
           <form id="profileForm" class="profile-card">
             <label
               >Display name<input
@@ -578,7 +592,8 @@
         ><button class="account-link" type="submit">Send message</button>
       </form>
     </dialog>
-    <dialog id="connectDialog" class="app-dialog compact-social-dialog" aria-labelledby="connectTitle"><div class="dialog-header"><h2 id="connectTitle">Start a conversation</h2><button type="button" class="close-dialog" aria-label="Close message request">×</button></div><p class="form-hint">Send a short introduction. You can continue chatting after they accept.</p><form id="connectForm" class="stack-form"><label>Your introduction<textarea id="connectMessage" maxlength="2000" rows="3" required placeholder="Say hello and explain why you would like to connect."></textarea></label><p id="connectStatus" class="form-error" role="status"></p><button class="account-link" type="submit">Send message request</button></form></dialog>
+    <dialog id="connectDialog" class="app-dialog compact-social-dialog" aria-labelledby="connectTitle"><div class="dialog-header"><h2 id="connectTitle">Send a connection request</h2><button type="button" class="close-dialog" aria-label="Close connection request">×</button></div><p class="form-hint">Once your request is accepted, you can message each other privately.</p><form id="connectForm" class="stack-form"><label>Add a note (optional)<textarea id="connectMessage" maxlength="2000" rows="3" placeholder="Say hello or mention a shared interest."></textarea></label><p id="connectStatus" class="form-error" role="status"></p><button class="account-link" type="submit">Send connection request</button></form></dialog>
+    <dialog id="networkConfirmDialog" class="app-dialog compact-social-dialog" aria-labelledby="networkConfirmTitle"><h2 id="networkConfirmTitle">Remove connection?</h2><p id="networkConfirmDescription" class="form-hint"></p><p id="networkConfirmStatus" class="form-error" role="status"></p><div class="network-confirm-actions"><button id="networkConfirmCancel" type="button" class="secondary-button" autofocus>Cancel</button><button id="networkConfirmProceed" type="button" class="delete-post-confirm">Confirm</button></div></dialog>
     <dialog id="blockedDialog" class="app-dialog compact-social-dialog" aria-labelledby="blockedTitle"><div class="dialog-header"><h2 id="blockedTitle">Blocked accounts</h2><button type="button" class="close-dialog" aria-label="Close blocked accounts">×</button></div><p class="form-hint">Blocking stops new messages and requests between you. Unblocking restores an already accepted connection.</p><div id="blockedList"></div></dialog>
     <dialog id="messageReportDialog" class="app-dialog compact-social-dialog" aria-labelledby="messageReportTitle"><div class="dialog-header"><h2 id="messageReportTitle">Report this message</h2><button class="close-dialog" type="button" aria-label="Close message report">×</button></div><p class="form-hint">This message and your reason will be shared with Unify moderators. The rest of the private conversation is not included.</p><form id="messageReportForm" class="stack-form"><label>Reason<textarea id="messageReportReason" rows="3" maxlength="500" required></textarea></label><p id="messageReportStatus" class="form-error" role="status"></p><button type="submit" class="account-link">Send report</button></form></dialog>
     <dialog id="deletePostDialog" class="app-dialog delete-post-dialog" aria-labelledby="deletePostTitle" aria-describedby="deletePostDescription">

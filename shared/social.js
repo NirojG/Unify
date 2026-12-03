@@ -17,6 +17,8 @@
   const date = value => new Date(Number(value) * 1000).toLocaleString("en-GB", {timeZone:"Europe/Helsinki",dateStyle:"medium",timeStyle:"short"});
   let user = null, openListing, current = null, messages = [], inbox = [], listings = [], alerts = [];
   const drafts = new Map();
+  const sendKeys = new Map();
+  let inboxView="personal",inboxQuery="",inboxVersion=0,notificationFilter="all",notificationVersion=0;
   let peer = null, reporting = "", loading = false, sending = false, version = 0, inboxMore = false, notificationMore = false;
   const messageStatus = text => { if ($("socialMessageStatus")) $("socialMessageStatus").textContent = text; };
   function button(text, work, className = "secondary-button") {
@@ -35,29 +37,32 @@
   }
   function renderInbox() {
     const list=$("inboxList");list.replaceChildren();
-    if (!inbox.length) list.append(node("p","No conversations yet. Message a post author or open a joined activity's group chat.","form-hint"));
-    for (const thread of inbox) {
-      const item=button("",()=>openThread(thread.id),"inbox-item");
-      item.setAttribute("aria-label","Open conversation: "+thread.title);
-      item.setAttribute("aria-pressed",String(current?.id===thread.id));
-      item.append(node("strong",thread.title),node("small",thread.kind==="activity"?"Activity group":thread.state==="accepted"?"Connected":thread.state==="pending"?"Message request":"Request declined"));
-      if (Number(thread.unread)) item.append(node("span",Math.min(Number(thread.unread),99)+(Number(thread.unread)>99?"+":""),"social-count"));
-      list.append(item);
+    const selected=inboxView==="listing"?listings:inbox;
+    if(!selected.length){
+      const hint=node("div",undefined,"inbox-empty");
+      hint.append(node("p",inboxQuery?"No conversations match your search.":inboxView==="personal"?"No personal chats yet. Accepted connections can message each other here.":inboxView==="activity"?"No activity chats yet. Open a group from an activity you've joined.":"No listing conversations yet."));
+      const link=node("a",inboxView==="activity"?"Explore activities":inboxView==="listing"?"Manage listing requests":"Find connections","social-text-link");link.href=inboxView==="activity"?"#activities":inboxView==="listing"?"#requests":"#connections";hint.append(link);list.append(hint);
+    }
+    for(const thread of selected){
+      const listing=inboxView==="listing";
+      const item=button("",()=>listing?openListing(thread):openThread(thread.id),"inbox-item");
+      item.setAttribute("aria-label","Open conversation: "+thread.title);item.setAttribute("aria-pressed",String(!listing&&current?.id===thread.id));
+      const name=listing?(thread.owner_id===user.id?thread.requester:thread.owner):thread.title;
+      const id=listing?(thread.owner_id===user.id?thread.user_id:thread.owner_id):thread.kind==="direct"?thread.peer_id:"";
+      item.append(UnifyNetwork.avatar({id,name,photo_version:thread.photo_version}));
+      const copy=node("div",undefined,"inbox-item-copy");copy.append(node("strong",thread.title),node("small",listing?name+" · "+thread.state:thread.kind==="activity"?"Activity group":thread.state==="removed"?"Disconnected · read-only":"Personal chat"));
+      copy.append(node("span",listing?thread.message:thread.last_message||"Start the conversation.","inbox-preview"));item.append(copy);
+      if(Number(thread.unread))item.append(node("span",Number(thread.unread)>99?"99+":String(thread.unread),"social-count"));list.append(item);
     }
     $("moreInbox").hidden=!inboxMore;
-    $("inboxListings").replaceChildren();
-    if(!listings.length)$("inboxListings").append(node("p","Listing conversations will appear here.","form-hint"));
-    for(const listing of listings) {
-      const item=button("",()=>openListing(listing),"inbox-item");
-      item.append(node("strong",listing.title),node("small",`${listing.owner_id===user.id?listing.requester:listing.owner} · ${listing.state}`));
-      $("inboxListings").append(item);
-    }
+    document.querySelectorAll("[data-inbox-view]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.inboxView===inboxView)));
   }
   async function loadInbox(append=false) {
-    if(!user)return;
-    const data=await request("inbox",{offset:append?inbox.length:0});
-    inbox=append?[...inbox,...data.threads]:data.threads;
-    if(!append)listings=data.listings;
+    if(!user)return;const ticket=++inboxVersion,selectedView=inboxView;
+    const data=await request("inbox",{kind:inboxView==="personal"?"direct":inboxView,search:inboxQuery,offset:append?(inboxView==="listing"?listings.length:inbox.length):0});
+    if(ticket!==inboxVersion||selectedView!==inboxView)return;
+    inbox=append?[...inbox,...data.threads.filter(item=>!inbox.some(old=>old.id===item.id))]:data.threads;
+    listings=append?[...listings,...data.listings.filter(item=>!listings.some(old=>old.id===item.id))]:data.listings;
     inboxMore=data.has_more;renderInbox();
   }
   async function showInbox() {
@@ -71,7 +76,8 @@
     list.replaceChildren();
     for(const message of messages) {
       const item=node("article",undefined,"social-message"+(message.user_id===user.id?" mine":""));
-      item.append(node("strong",message.user_id===user.id?"You":message.author),node("p",message.body),node("small",date(message.created_at)+" · Helsinki time"));
+      const author=node("div",undefined,"social-message-author");author.append(UnifyNetwork.avatar({id:message.user_id,name:message.author,photo_version:message.photo_version}),node("strong",message.user_id===user.id?"You":message.author));
+      item.append(author,node("p",message.body),node("small",date(message.created_at)+" · Helsinki time"));
       if(message.user_id!==user.id&&!message.hidden) {
         const report=button("Report",()=>{
           reporting=message.id;$("messageReportReason").value="";$("messageReportStatus").textContent="";$("messageReportDialog").showModal();
@@ -89,13 +95,9 @@
     const notice=$("socialThreadNotice"),actions=$("socialThreadActions");actions.replaceChildren();
     if(thread.kind==="activity") notice.textContent=thread.can_send?"Visible to the host and everyone who has joined. Joining gives access to existing group messages.":"This activity is closed. Its chat is read-only.";
     else if(thread.blocked)notice.textContent="Messaging is blocked. Existing history remains in your account.";
-    else if(thread.state==="pending")notice.textContent=thread.can_decide?"A new message request. Accept to continue, or decline.":"Your introduction was sent. You can chat after they accept.";
-    else notice.textContent=thread.state==="accepted"?"Private conversation between you and this person.":"This message request was declined.";
-    if(thread.can_decide) {
-      for(const [label,decision]of [["Accept request","accepted"],["Decline","declined"]])actions.append(button(label,async()=>{
-        await request("connection-decide",{id:thread.id,decision});await openThread(thread.id);await refreshNotifications();
-      }));
-    }
+    else if(thread.state==="pending")notice.textContent="Connection request pending. Manage it in Connections before chatting.";
+    else notice.textContent=thread.state==="accepted"?"Private chat with your connection.":"You are not connected. Connect again before sending more messages.";
+    if(thread.kind==="direct"&&thread.state!=="accepted")actions.append(button("View connections",()=>UnifyNetwork.go(thread.can_decide?"received":"discover"),"social-text-button"));
     if(thread.kind==="direct")actions.append(button(thread.blocked_by_me?"Unblock":"Block",async()=>{
       await request("block-user",{user_id:thread.peer_id,enabled:!thread.blocked_by_me});await openThread(thread.id);await refreshNotifications();
     },"social-text-button"));
@@ -109,7 +111,7 @@
     try {
       if(location.hash!=="#inbox")location.hash="inbox";
       const data=await request("social-thread",{id});if(ticket!==version)return;
-      messages=data.messages;
+      messages=data.messages;inboxView=data.thread.kind==="activity"?"activity":"personal";inboxQuery="";$("inboxSearch").value="";
       const area=$("socialConversation");area.replaceChildren();
       document.body.classList.add("inbox-conversation-open");
       const back=button("Inbox",()=>{
@@ -138,10 +140,11 @@
         event.preventDefault();if(sending||!textarea.value.trim())return;
         sending=true;send.disabled=true;const text=textarea.value;
         try {
-          const result=await request("social-send",{id,message:text,after:messages.at(-1)?.sequence_no||0});
+          let key=sendKeys.get(id);if(!key||key.text!==text){key={text,id:crypto.randomUUID().replaceAll("-","")};sendKeys.set(id,key);}
+          const result=await request("social-send",{id,message:text,request_id:key.id,after:messages.at(-1)?.sequence_no||0});
           if(current?.id!==id)return;
           const known=new Set(messages.map(m=>m.id));messages.push(...result.messages.filter(m=>!known.has(m.id)));
-          if(textarea.value===text){textarea.value="";drafts.delete(id);}updateConversation(result.thread);renderMessages(true);messageStatus("");
+          if(textarea.value===text){textarea.value="";drafts.delete(id);}sendKeys.delete(id);updateConversation(result.thread);renderMessages(true);messageStatus("");
           await loadInbox();
         }catch(error){messageStatus(error.message);}finally{sending=false;send.disabled=false;textarea.focus();}
       };
@@ -150,46 +153,29 @@
     }catch(error){$("socialStatus").textContent=error.message;messageStatus(error.message);}
     finally{loading=false;}
   }
-  function connect(person) {
-    if(!user){location.assign("/auth.html");return;}
-    peer=person;$("connectTitle").textContent="Message "+person.name;$("connectMessage").value="";$("connectStatus").textContent="";$("connectDialog").showModal();
-  }
+  function connect(person) { return UnifyNetwork.connect(person); }
   async function openActivity(id) {
     if(!user){location.assign("/auth.html");return;}
     const data=await request("activity-chat",{id});await openThread(data.id);
   }
-  $("connectForm").onsubmit=async event=>{
-    event.preventDefault();const submit=event.submitter;submit.disabled=true;
-    try {
-      const data=await request("connection-start",{user_id:peer.id,message:$("connectMessage").value});
-      $("connectDialog").close();await openThread(data.id);
-      if(!data.created)messageStatus("You already have a conversation. Your new introduction was not sent again.");
-    }catch(error){$("connectStatus").textContent=error.message;}finally{submit.disabled=false;}
-  };
-  $("peopleForm").onsubmit=async event=>{
-    event.preventDefault();const submit=event.submitter;submit.disabled=true;$("peopleResults").replaceChildren();
-    try {
-      const data=await request("people",{search:$("peopleSearch").value.trim()});
-      for(const person of data.people){const item=node("div",undefined,"person-result");item.append(node("strong",person.name),button("Message",()=>connect(person)));$("peopleResults").append(item);}
-      if(!data.people.length)$("peopleResults").append(node("p","No public community contributors matched. You can also message someone from their post.","form-hint"));
-    }catch(error){$("socialStatus").textContent=error.message;}finally{submit.disabled=false;}
-  };
   async function loadBlocked() {
     const data=await request("blocked-users");$("blockedList").replaceChildren();
     if(!data.people.length)$("blockedList").append(node("p","No blocked accounts.","form-hint"));
     for(const person of data.people){const item=node("div",undefined,"person-result");item.append(node("strong",person.name),button("Unblock",async()=>{await request("block-user",{user_id:person.id,enabled:false});await loadBlocked();}));$("blockedList").append(item);}
   }
-  $("openBlockedUsers").onclick=async()=>{
+  async function openBlocked(){
     $("blockedDialog").showModal();try{await loadBlocked();}catch(error){$("blockedList").textContent=error.message;}
   };
+  $("openBlockedUsers").onclick=openBlocked;
   $("messageReportForm").onsubmit=async event=>{
     event.preventDefault();event.submitter.disabled=true;
     try{await request("message-report",{message_id:reporting,reason:$("messageReportReason").value});$("messageReportDialog").close();messageStatus("Message reported to moderators.");}
     catch(error){$("messageReportStatus").textContent=error.message;}finally{event.submitter.disabled=false;}
   };
   async function followNotification(alert) {
-    await request("notification-read",{id:alert.id});
-    if(["connection","connection-update","message","group-message"].includes(alert.kind))await openThread(alert.target_id);
+    await request("notification-read",{id:alert.id,revision:Number(alert.revision)});
+    if(["connection","connection-update"].includes(alert.kind))await UnifyNetwork.go(alert.kind==="connection"?"received":"accepted");
+    else if(["message","group-message"].includes(alert.kind))await openThread(alert.target_id);
     else if(alert.kind==="listing-message") {
       await loadInbox();const listing=listings.find(item=>item.id===alert.target_id);
       if(listing){location.hash="inbox";await openListing(listing);}else location.hash="requests";
@@ -199,20 +185,24 @@
   }
   function renderNotifications() {
     $("notificationList").replaceChildren();
-    if(!alerts.length)$("notificationList").append(node("p","You're all caught up. New replies, upvotes and messages will appear here.","form-hint"));
-    for(const alert of alerts) {
-      const item=button("",async()=>{try{await followNotification(alert);}catch(error){$("notificationStatus").textContent=error.message;}},"notification-item"+(Number(alert.read_at)?"":" unread"));
-      item.append(node("strong",alert.title),node("span",alert.actor),node("small",date(alert.created_at)+" · Helsinki time"));
-      if(!Number(alert.read_at))item.setAttribute("aria-label",alert.title+" from "+alert.actor+", unread");
-      $("notificationList").append(item);
+    if(!alerts.length)$("notificationList").append(node("p",notificationFilter==="unread"?"No unread notifications.":"No updates in this view yet.","form-hint"));
+    for(const alert of alerts){
+      const card=node("article",undefined,"notification-card"+(Number(alert.read_at)?"":" unread"));card.append(UnifyNetwork.avatar({id:alert.actor_id,name:alert.actor,photo_version:alert.photo_version}));
+      const open=button("",async()=>{try{await followNotification(alert);}catch(error){$("notificationStatus").textContent=error.message;}},"notification-open");
+      open.append(node("strong",alert.title),node("span",alert.actor),node("small",date(alert.created_at)+" · Helsinki time"));
+      open.setAttribute("aria-label",alert.title+" from "+alert.actor+(Number(alert.read_at)?"":", unread"));card.append(open);
+      if(!Number(alert.read_at)){const read=button("✓",async()=>{await request("notification-read",{id:alert.id,revision:Number(alert.revision)});await refreshNotifications();},"notification-read");read.setAttribute("aria-label","Mark notification from "+alert.actor+" as read");card.append(read);}
+      $("notificationList").append(card);
     }
     $("moreNotifications").hidden=!notificationMore;
+    document.querySelectorAll("[data-notification-filter]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.notificationFilter===notificationFilter)));
   }
   async function refreshNotifications(append=false) {
-    if(!user)return;
-    const data=await request("notifications",{offset:append?alerts.length:0});
-    alerts=append?[...alerts,...data.notifications]:data.notifications;notificationMore=data.has_more;
+    if(!user)return;const ticket=++notificationVersion,filter=notificationFilter;
+    const data=await request("notifications",{filter,offset:append?alerts.length:0});if(ticket!==notificationVersion||filter!==notificationFilter)return;
+    alerts=append?[...alerts,...data.notifications.filter(item=>!alerts.some(old=>old.id===item.id))]:data.notifications;notificationMore=data.has_more;
     for(const id of ["notificationBadge","navNotificationBadge"]){$(id).hidden=!data.unread;$(id).textContent=data.unread>99?"99+":String(data.unread);}
+    UnifyNetwork.count(data.incoming_connections||0);
     if(!$("notificationsSection").hidden)renderNotifications();
   }
   async function showNotifications() {
@@ -223,6 +213,9 @@
   $("readAllNotifications").onclick=async()=>{
     try{await request("notification-read",{all:true});await refreshNotifications();}catch(error){$("notificationStatus").textContent=error.message;}
   };
+  document.querySelectorAll("[data-inbox-view]").forEach(el=>el.onclick=async()=>{inboxView=el.dataset.inboxView;inboxVersion++;try{await loadInbox();}catch(error){$("socialStatus").textContent=error.message;}});
+  let inboxSearchTimer;$("inboxSearch").oninput=()=>{clearTimeout(inboxSearchTimer);inboxQuery=$("inboxSearch").value.trim();inboxVersion++;inboxSearchTimer=setTimeout(()=>loadInbox().catch(error=>$("socialStatus").textContent=error.message),300);};
+  document.querySelectorAll("[data-notification-filter]").forEach(el=>el.onclick=async()=>{notificationFilter=el.dataset.notificationFilter;notificationVersion++;try{await refreshNotifications();}catch(error){$("notificationStatus").textContent=error.message;}});
   $("moreNotifications").onclick=()=>refreshNotifications(true).catch(error=>$("notificationStatus").textContent=error.message);
   $("moreInbox").onclick=()=>loadInbox(true).catch(error=>$("socialStatus").textContent=error.message);
   $("refreshInbox").onclick=()=>loadInbox().catch(error=>$("socialStatus").textContent=error.message);
@@ -239,8 +232,8 @@
   async function checkAccount() {
     const data=await UnifyAccount.session();
     if((data.user?.id||"")!==(user?.id||"")) {
-      version++;current=null;messages=[];inbox=[];listings=[];alerts=[];drafts.clear();user=null;
-      for(const id of ["socialConversation","inboxList","inboxListings","notificationList","peopleResults","blockedList"])$(id).replaceChildren();
+      version++;current=null;messages=[];inbox=[];listings=[];alerts=[];drafts.clear();sendKeys.clear();UnifyNetwork.reset();user=null;
+      for(const id of ["socialConversation","inboxList","inboxListings","notificationList","blockedList"])$(id).replaceChildren();
       for(const id of ["connectDialog","blockedDialog","messageReportDialog"])if($(id).open)$(id).close();
       $("connectMessage").value="";$("messageReportReason").value="";
       document.body.classList.remove("inbox-conversation-open");location.reload();return false;
@@ -254,7 +247,7 @@
   setInterval(async()=>{
     if(!user||document.hidden||polling)return;polling=true;
     try{
-      if(++ticks%3===0){if(!await checkAccount())return;await refreshNotifications();if(!$("socialSection").hidden)await loadInbox();}
+      if(++ticks%4===0){if(!await checkAccount())return;await refreshNotifications();if(!$("socialSection").hidden)await loadInbox();}
       if(current&&!$("socialSection").hidden&&!loading&&!sending){
         const id=current.id,ticket=version;
         const data=await request("social-thread",{id,after:messages.at(-1)?.sequence_no||0});
@@ -264,9 +257,9 @@
       }
     }catch(error){if(current&&!$("socialSection").hidden){messageStatus(error.message);if($('socialMessageForm'))$('socialMessageForm').hidden=true;}}
     finally{polling=false;}
-  },12000);
+  },3000);
   window.UnifySocial={
     init(options){user=options.user;openListing=options.openListing;if(user)refreshNotifications().catch(()=>{});},
-    showInbox,showNotifications,openThread,openActivity,connect,loadMessageReports,
+    showInbox,showNotifications,openThread,openActivity,connect,loadMessageReports,openBlocked,refreshNotifications,
   };
 })();
