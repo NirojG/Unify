@@ -563,6 +563,12 @@ try {
   const savedChat = gradeReply.data.thread_id;
   check(/^[a-f0-9]{32}$/.test(savedChat) && gradeReply.data.saved, "Signed-in replies get a saved conversation");
   check((await owner.call("chat-list", {})).data.threads.some(t => t.id === savedChat), "Owner can list saved conversations");
+  const searchedHistory=await owner.call("chat-list",{search:"Show my grades"});
+  check(searchedHistory.status===200&&searchedHistory.data.threads.some(t=>t.id===savedChat)&&searchedHistory.data.threads.every(t=>t.title.includes("Show my grades")),"History search returns matching account-owned titles");
+  check(!(await visitor.call("chat-list",{search:"Show my grades"})).data.threads.some(t=>t.id===savedChat),"History search cannot expose another account's conversation");
+  check((await owner.call("chat-list",{search:"zzzzdoesnotexist"})).data.threads.length===0,"Unmatched history searches return an empty list");
+  check((await owner.call("chat-list",{search:"%_"})).data.threads.length===0,"History search treats SQL wildcard characters literally");
+  check((await owner.call("chat-list",{search:"x".repeat(121)})).status===422,"History search rejects excessive input");
   const restoredChat = await owner.call("chat-load", {thread_id: savedChat});
   check(restoredChat.data.messages.length === 2 && restoredChat.data.messages[1].text === gradeReply.data.reply && restoredChat.data.messages[1].sources[0].url === "/dashboard.html#studies", "Saved messages and source metadata are restored");
   check((await visitor.call("chat-load", {thread_id: savedChat})).status === 404, "Another account cannot read a conversation");

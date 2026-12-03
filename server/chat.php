@@ -17,7 +17,9 @@ function unify_chat_dispatch(string $action,array $body): void {
     if($action==='chat-list'){
         $offset=filter_var($body['offset']??0,FILTER_VALIDATE_INT);
         if($offset===false||$offset<0||$offset>1000)unify_fail(422,'Invalid history page.');
-        $rows=unify_sql('SELECT id,title,updated_at FROM unify_ai_threads WHERE user_id=? ORDER BY updated_at DESC,id DESC LIMIT 21 OFFSET '.(int)$offset,[$user['id']])->fetchAll();
+        $search=unify_text($body,'search',120,false);$where='user_id=?';$parameters=[$user['id']];
+        if($search!==''){$where.=" AND title LIKE ? ESCAPE '!'";$parameters[]='%'.str_replace(['!','%','_'],['!!','!%','!_'],$search).'%';}
+        $rows=unify_sql('SELECT id,title,updated_at FROM unify_ai_threads WHERE '.$where.' ORDER BY updated_at DESC,id DESC LIMIT 21 OFFSET '.(int)$offset,$parameters)->fetchAll();
         unify_json(['threads'=>array_slice($rows,0,20),'has_more'=>count($rows)>20]);
     }
     $id=unify_chat_id($body);$thread=unify_chat_thread($id,$user['id']);
