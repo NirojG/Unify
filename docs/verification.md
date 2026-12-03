@@ -74,3 +74,11 @@ The assistant still uses a bounded public-advert excerpt and existing public-sou
 - Live Inbox and Notifications read successfully without browser console errors. Opened the existing Football activity's group as its owner, verifying live creation/membership checks and the group composer. Checked the phone view and back navigation on that live group. No test messages were sent to other live users and no existing posts were changed.
 - A real incoming activity join produced an unread live notification during final verification. Earlier interactions were not backfilled.
 - Multi-account acceptance/sending/blocking and private-report authorization were exercised locally. A full multi-account live messaging exchange, physical-device keyboard/screen-reader testing, automated retention and production load testing remain outstanding. This release uses visible-page polling, not push delivery.
+
+## AI conversation sidebar update
+
+- Passed 185 account/community/social integration checks, including owner-scoped title search, empty matches, literal SQL wildcard handling and search input limits. The 13 reply-formatting checks and standard syntax/secret scans passed.
+- Replaced the marketing-first AI sidebar and separate history pop-up with one shared conversation list, docked on desktop or moved into a native phone/embedded-chat drawer. Added date groups, title search, active selection, New chat and a compact current-conversation title.
+- Local browser checks verified switching without page reload, preserving existing/new-chat drafts, browser Back restoration, title filtering, Escape dismissal, desktop collapse and responsive drawer layout at 390 pixels. Also restored a saved conversation inside the Jobs AI panel.
+- Deployed the focused AI frontend and chat-list backend update through cPanel File Manager. No database migration or credential changes were required. Live history loaded, title search returned matching results, and a saved conversation restored its two messages. Checked the live mobile drawer and compact toolbar.
+- Visual viewport sizing and safe-area handling were implemented for mobile keyboards; actual hardware keyboards, phone browser differences and screen readers still require physical-device checks. Drafts remain in page memory only and are cleared on account change or reload.

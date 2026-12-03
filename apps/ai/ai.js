@@ -144,7 +144,7 @@ async function refreshHistory(append = false) {
 }
 async function openSavedChat(id, {navigate = true} = {}) {
   if (busy && !loadingChat) return;
-  if (id === threadId && !loadingChat) { closeHistoryDrawer(); input.focus(); return; }
+  if (id === threadId && !loadingChat) { closeHistoryDrawer(); (isDesktopHistory() ? input : el("activeChatTitle")).focus({preventScroll:true}); return; }
   if (!loadingChat) saveThreadView();
   const ticket = ++chatLoadVersion;
   historyLoadController?.abort(); historyLoadController = new AbortController();
