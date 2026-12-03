@@ -79,7 +79,7 @@ function unify_social_read(array $thread,string $uid,array $body): array {
 function unify_social_dispatch(string $action,array $body): void {
     $actions=['people','inbox','connection-start','connection-decide','activity-chat','social-thread','social-send','block-user','blocked-users','notifications','notification-read','message-report','message-reports','message-report-resolve'];
     if(!in_array($action,$actions,true))return;
-    $user=unify_require_user();$uid=$user['id'];unify_limit('social-access',$uid,240);
+    $user=unify_require_user();$uid=$user['id'];unify_limit('social-access',$uid,240,6000);
     if($action==='people'){
         $query=unify_text($body,'search',80);if(count(preg_split('//u',$query,-1,PREG_SPLIT_NO_EMPTY)?:[])<2)unify_fail(422,'Enter at least two characters.');
         $query='%'.str_replace(['%','_'],['',''],$query).'%';
@@ -120,7 +120,7 @@ function unify_social_dispatch(string $action,array $body): void {
     if(in_array($action,['social-thread','social-send'],true)){
         $id=unify_id($body);
         if($action==='social-send'){
-            $text=unify_text($body,'message',2000);unify_limit('social-send',$uid,60);
+            $text=unify_text($body,'message',2000);unify_limit('social-send',$uid,60,600);
             unify_social_atomic(function()use($id,$uid,$text){
                 $base=unify_social_thread($id,$uid);
                 if($base['kind']==='direct')unify_sql('SELECT id FROM unify_users WHERE id IN (?,?) ORDER BY id'.unify_social_lock(),[$uid,$base['peer_id']])->fetchAll();

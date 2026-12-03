@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-export async function testSocial({owner, visitor, third, guest, check}) {
+export async function testSocial({owner, visitor, third, guest, check, seedMessages}) {
   const ownerId=(await owner.call("session")).data.user.id;
   const visitorId=(await visitor.call("session")).data.user.id;
   const thirdId=(await third.call("session")).data.user.id;
@@ -71,6 +71,9 @@ export async function testSocial({owner, visitor, third, guest, check}) {
   check((await owner.call("notifications",{})).data.unread===0,"Mark all read is scoped to the current account");
   const activity=(await owner.call("post-create",{kind:"activities",title:"Integration group activity",body:"Temporary local activity",city:"Espoo",price_cents:0,event_at:new Date(Date.now()+86400000*5).toISOString().slice(0,16)})).data.id;
   check((await third.call("activity-chat",{id:activity})).status===403,"Non-members cannot open an activity chat");
+  check((await visitor.call("post-vote",{id:activity,value:1})).status===200,"Activities support likes");
+  check((await owner.call("notifications",{})).data.notifications.some(n=>n.target_id===activity&&n.title==="Your post received a like"),"Likes on non-forum posts notify their author");
+  check((await visitor.call("post-vote",{id:activity,value:-1})).status===422,"Non-forum posts support likes without downvotes");
   const group=(await owner.call("activity-chat",{id:activity})).data.id;
   check((await owner.call("social-send",{id:group,message:"Welcome to the activity"})).status===200,"Host can start the activity conversation");
   check((await third.call("social-thread",{id:group})).status===404,"Guessing a group ID does not grant access");
@@ -94,7 +97,7 @@ export async function testSocial({owner, visitor, third, guest, check}) {
   check((await visitor.call("notifications",{})).data.notifications.some(n=>n.kind==="reply-reply"&&n.target_id===ownPost),"Replies to comments notify the comment author");
   await owner.call("comment-vote",{id:rootReply,value:1});
   check((await visitor.call("notifications",{})).data.notifications.some(n=>n.kind==="reply-like"&&n.target_id===ownPost),"Comment upvotes notify the reply author");
-  for(let i=0;i<51;i++)assert.equal((await owner.call("social-send",{id,message:"Pagination message "+i})).status,200);
+  seedMessages(id,ownerId,51);
   const latest=(await visitor.call("social-thread",{id})).data;
   check(latest.messages.length===50&&latest.has_more,"Long conversations load the most recent 50 messages");
   const earlier=(await visitor.call("social-thread",{id,before:latest.messages[0].sequence_no})).data;

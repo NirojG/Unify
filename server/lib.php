@@ -73,7 +73,7 @@ function unify_password(array $body): string {
     if (preg_match_all('/./us',$password)<12) unify_fail(422, 'Use a passphrase with at least 12 characters.');
     return $password;
 }
-function unify_limit(string $action, string $identity = '', int $limit = 12): void {
+function unify_limit(string $action, string $identity = '', int $limit = 12, ?int $ipLimit = null): void {
     $window = (int)floor(time() / 900); // Fixed 15-minute window, independent of sessions.
     $keys = [$action . ':ip:' . ($_SERVER['REMOTE_ADDR'] ?? '')];
     if ($identity !== '') $keys[] = $action . ':account:' . $identity;
@@ -85,7 +85,7 @@ function unify_limit(string $action, string $identity = '', int $limit = 12): vo
             ? 'INSERT INTO unify_auth_limits(bucket,hits,expires_at) VALUES(?,1,?) ON DUPLICATE KEY UPDATE hits=hits+1'
             : 'INSERT INTO unify_auth_limits(bucket,hits,expires_at) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1';
         unify_sql($query, [$bucket, ($window + 1) * 900]);
-        if ((int)unify_sql('SELECT hits FROM unify_auth_limits WHERE bucket=?', [$bucket])->fetchColumn() > $limit) { header('Retry-After: 900'); unify_fail(429, 'Too many attempts. Please try again later.'); }
+        if ((int)unify_sql('SELECT hits FROM unify_auth_limits WHERE bucket=?', [$bucket])->fetchColumn() > (str_contains($key, ':ip:') ? ($ipLimit ?? $limit) : $limit)) { header('Retry-After: 900'); unify_fail(429, 'Too many attempts. Please try again later.'); }
     }
 }
 function unify_current(): ?array {

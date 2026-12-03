@@ -54,14 +54,14 @@ function unify_community_dispatch(string $action, array $body): void {
     $user=unify_require_user();$uid=$user['id'];
     if(in_array($action,['post-vote','comment-vote'],true)){
         $id=unify_id($body);$value=$body['value']??null;if(!is_int($value)||!in_array($value,[-1,0,1],true))unify_fail(422,'Invalid vote.');
-        if($action==='post-vote'){$post=unify_post($id);$table='unify_post_votes';$column='post_id';}
+        if($action==='post-vote'){$post=unify_post($id);if($post['kind']!=='forum'&&$value===-1)unify_fail(422,'This post supports likes only.');$table='unify_post_votes';$column='post_id';}
         else{$comment=unify_sql('SELECT post_id,deleted FROM unify_comments WHERE id=?',[$id])->fetch();if(!$comment||(int)$comment['deleted'])unify_fail(404,'Reply not found.');unify_post($comment['post_id']);$table='unify_comment_votes';$column='comment_id';}
         unify_limit('vote',$uid,180);
         $previous=(int)unify_sql("SELECT value FROM $table WHERE $column=? AND user_id=?",[$id,$uid])->fetchColumn();
         if($value===0)unify_sql("DELETE FROM $table WHERE $column=? AND user_id=?",[$id,$uid]);
         else{$query=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?"INSERT INTO $table($column,user_id,value) VALUES(?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)":"INSERT INTO $table($column,user_id,value) VALUES(?,?,?) ON CONFLICT($column,user_id) DO UPDATE SET value=excluded.value";unify_sql($query,[$id,$uid,$value]);}
         if($value===1&&$previous!==1&&function_exists('unify_notify')){
-            if($action==='post-vote')unify_notify($post['owner_id'],$uid,'post-like',$id,'Your post received an upvote');
+            if($action==='post-vote')unify_notify($post['owner_id'],$uid,'post-like',$id,$post['kind']==='forum'?'Your post received an upvote':'Your post received a like');
             else{$reply=unify_sql('SELECT user_id,post_id FROM unify_comments WHERE id=?',[$id])->fetch();unify_notify($reply['user_id'],$uid,'reply-like',$reply['post_id'],'Your reply received an upvote');}
         }
         unify_json(['score'=>(int)unify_sql("SELECT COALESCE(SUM(value),0) FROM $table WHERE $column=?",[$id])->fetchColumn(),'my_vote'=>$value]);

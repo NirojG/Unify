@@ -542,7 +542,10 @@ try {
   check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
   check((await owner.call("chat", {message:"Help me understand this job listing. Advert excerpt: Full-time work with a regular daytime shift schedule."})).status === 503, "Job schedules use the general AI route instead of academic previews");
   check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
-  await testSocial({owner,visitor,third,guest,check});
+  await testSocial({owner,visitor,third,guest,check,seedMessages(thread,userId,count){
+    const code = `require ${JSON.stringify(path.join(root,"server/lib.php").replaceAll("\\","/"))}; $db=unify_db(); $start=(int)$db->query("SELECT MAX(sequence_no) FROM unify_social_messages WHERE thread_id='${thread}'")->fetchColumn(); $s=$db->prepare('INSERT INTO unify_social_messages(id,thread_id,sequence_no,user_id,body,created_at) VALUES(?,?,?,?,?,?)'); for($i=1;$i<=${count};$i++)$s->execute([bin2hex(random_bytes(16)),'${thread}',$start+$i,'${userId}','Pagination fixture '.$i,time()]);`;
+    const seeded=spawnSync(php,[...flags,"-r",code],{env,encoding:"utf8"});assert.equal(seeded.status,0,seeded.stderr);
+  }});
   const gradeReply = await owner.call("chat", {
     message: "Show my grades",
     history: [],
