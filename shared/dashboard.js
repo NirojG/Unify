@@ -463,6 +463,12 @@ async function showPost(post) {
         $("detailActions").append(button("Report post", () => openReport()));
     }
   }
+  if (user?.id === post.owner_id && ["active", "closed"].includes(post.state))
+    $("detailActions").append(button("Delete post", () => {
+      $("deletePostName").textContent = post.title;
+      $("deletePostError").textContent = "";
+      $("deletePostDialog").showModal();
+    }, "delete-post-link"));
   if (!user)
     $("detailActions").append(
       link("Sign in to join in", "/auth.html", "account-link"),
@@ -1074,3 +1080,29 @@ $("passwordResetLink").onclick = async (event) => {
   ready = true;
   await navigate();
 })();
+
+$("keepPost").onclick = () => $("deletePostDialog").close();
+$("confirmDeletePost").onclick = async () => {
+  const post = activePost;
+  if (!post || $("confirmDeletePost").disabled) return;
+  $("confirmDeletePost").disabled = true;
+  $("keepPost").disabled = true;
+  $("deletePostError").textContent = "";
+  try {
+    await UnifyAccount.request("post-delete", {id: post.id});
+    $("deletePostDialog").close();
+    $("detailDialog").close();
+    activePost = null;
+    if (location.hash.startsWith("#post=")) location.hash = post.kind;
+    await loadPosts();
+    status("Your post has been deleted.");
+  } catch (error) {
+    $("deletePostError").textContent = error.message || "Could not delete the post. Please try again.";
+  } finally {
+    $("confirmDeletePost").disabled = false;
+    $("keepPost").disabled = false;
+  }
+};
+$("deletePostDialog").addEventListener("cancel", event => {
+  if ($("confirmDeletePost").disabled) event.preventDefault();
+});

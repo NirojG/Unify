@@ -518,6 +518,27 @@ try {
     (await guest.call("study-data", {})).status === 401,
     "Study overview requires a signed-in account",
   );
+  const deletionPost = (await owner.call("post-create", {kind:"housing", title:"Deletion test room", body:"A temporary test listing", city:"Espoo", price_cents:0})).data.id;
+  await visitor.call("save", {id:deletionPost, enabled:true});
+  await visitor.call("request", {id:deletionPost, message:"Interested in this room"});
+  const deletionRequest = (await visitor.call("requests", {})).data.requests.find(item => item.post_id === deletionPost);
+  check((await guest.call("post-delete", {id:deletionPost})).status === 401, "Guests cannot delete posts");
+  check((await visitor.call("post-delete", {id:deletionPost})).status === 403, "Another account cannot delete a post");
+  check((await guest.call("post", {id:deletionPost})).status === 200, "Denied deletion leaves the post available");
+  check((await owner.call("post-close", {id:deletionPost})).status === 200, "Owner can close a post before deletion");
+  check((await owner.call("post-delete", {id:deletionPost})).status === 200, "Owner can delete their closed post");
+  check((await guest.call("post", {id:deletionPost})).status === 404, "Deleted post cannot be opened publicly");
+  check((await owner.call("post-details", {id:deletionPost})).status === 404, "Deleted post replies are unavailable even to owner");
+  check(!(await owner.call("posts", {view:"mine"})).data.posts.some(item=>item.id===deletionPost), "Deleted post is removed from owner listings");
+  check(!(await visitor.call("posts", {view:"saved"})).data.posts.some(item=>item.id===deletionPost), "Deleted post is removed from saved listings");
+  const deletedRequests = (await visitor.call("requests", {})).data.requests.find(item=>item.id===deletionRequest.id);
+  check(deletedRequests.state === "cancelled" && deletedRequests.title === "[Deleted post]", "Deletion cancels open requests and removes the original title");
+  check(!(await visitor.call("request-thread", {id:deletionRequest.id})).data.open, "Existing private conversation becomes read-only");
+  check((await visitor.call("request-message", {id:deletionRequest.id, body:"New message"})).status === 409, "Deleted posts cannot receive private request messages");
+  check((await owner.call("post-delete", {id:deletionPost})).status === 200, "Repeating an owner deletion is safe");
+  const activeDeletionPost = (await owner.call("post-create", {kind:"forum", title:"Remove active discussion", body:"Temporary discussion", city:"", price_cents:0})).data.id;
+  check((await owner.call("post-delete", {id:activeDeletionPost})).status === 200, "Owner can delete an active forum post");
+  check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
   const gradeReply = await owner.call("chat", {
     message: "Show my grades",
     history: [],

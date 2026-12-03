@@ -865,3 +865,12 @@ body:has(dialog[open]) {
   .dash-account { gap: 6px; justify-content: flex-end; }
   .dash-account .account-link, .dash-account .header-signout { font-size: .75rem; padding: 8px; }
 }
+
+.delete-post-dialog { width: min(390px, calc(100vw - 32px)); padding: 22px; }
+.delete-post-dialog h2 { font-size: 1.15rem; margin: 0 0 12px; }
+#deletePostName { font-weight: 600; overflow-wrap: anywhere; font-size: .9rem; }
+#deletePostDescription { font-size: .8rem; line-height: 1.65; color: var(--muted); }
+.delete-post-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.delete-post-confirm { border: 0; border-radius: 10px; background: #ad303c; color: white; font: inherit; font-size: .82rem; padding: 10px 14px; min-height: 42px; cursor: pointer; }
+.delete-post-link { border: 0; background: transparent; color: #a42c38; font: inherit; font-size: .8rem; padding: 10px 6px; cursor: pointer; }
+.delete-post-confirm:disabled { opacity: .6; cursor: wait; }

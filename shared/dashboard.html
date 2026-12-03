@@ -15,14 +15,14 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/assets/brand.css?v=20261203-chat" />
-    <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-profile2" />
+    <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-delete" />
     <script defer src="/assets/icons.js"></script>
     <script defer src="/assets/account.js?v=20261203-chat"></script>
     <script defer src="/assets/profile-options.js?v=20261203"></script>
     <script defer src="/assets/profile-picker.js?v=20261203"></script>
-    <script defer src="/assets/dashboard.js"></script>
+    <script defer src="/assets/dashboard.js?v=20261203-delete"></script>
     <script defer src="/assets/routes.js"></script>
-  </head>
+    </head>
   <body>
     <a class="skip-link" href="#dashboardMain">Skip to dashboard</a>
     <header class="dash-header">
@@ -558,6 +558,13 @@
           ></textarea></label
         ><button class="account-link" type="submit">Send message</button>
       </form>
+    </dialog>
+    <dialog id="deletePostDialog" class="app-dialog delete-post-dialog" aria-labelledby="deletePostTitle" aria-describedby="deletePostDescription">
+      <h2 id="deletePostTitle">Delete this post?</h2>
+      <p id="deletePostName"></p>
+      <p id="deletePostDescription">Your post will be removed from Unify. Open requests will be cancelled. Existing private request conversations are kept, but closed to new messages. You cannot undo this.</p>
+      <p id="deletePostError" class="form-error" role="status"></p>
+      <div class="delete-post-actions"><button id="keepPost" class="secondary-button" type="button" autofocus>Keep post</button><button id="confirmDeletePost" class="delete-post-confirm" type="button">Delete post</button></div>
     </dialog>
   </body>
 </html>

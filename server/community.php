@@ -35,7 +35,7 @@ function unify_community_dispatch(string $action, array $body): void {
         $kind=unify_text($body,'kind',16,false);$search=unify_text($body,'search',120,false);$city=unify_text($body,'city',80,false);$view=unify_text($body,'view',16,false);
         $offset=$body['offset']??0;if(!is_int($offset)||$offset<0||$offset>10000)unify_fail(422,'Invalid page.');
         $where="p.state='active'";$params=[$uid,$uid,$uid];
-        if($view==='mine'){unify_require_user();$where="p.owner_id=? AND p.state<>'hidden'";$params[]=$uid;}
+        if($view==='mine'){unify_require_user();$where="p.owner_id=? AND p.state NOT IN ('hidden','deleted')";$params[]=$uid;}
         if($view==='saved'){unify_require_user();$where.=' AND EXISTS(SELECT 1 FROM unify_saves ss WHERE ss.post_id=p.id AND ss.user_id=?)';$params[]=$uid;}
         if($kind!==''){if(!in_array($kind,UNIFY_KINDS,true))unify_fail(422,'Invalid service.');$where.=' AND p.kind=?';$params[]=$kind;}
         if($search!==''){$where.=' AND (LOWER(p.title) LIKE ? OR LOWER(p.body) LIKE ?)';$query='%'.strtolower(str_replace(['%','_'],['',''],$search)).'%';array_push($params,$query,$query);}
@@ -72,9 +72,24 @@ function unify_community_dispatch(string $action, array $body): void {
             $id=bin2hex(random_bytes(16));unify_sql('INSERT INTO unify_posts(id,owner_id,kind,title,body,city,price_cents,event_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',[$id,$uid,...$fields,time(),time()]);
         }unify_json(['id'=>$id]);
     }
+    if($action==='post-delete'){
+        $id=unify_id($body);unify_limit('post-delete',$uid,40);$db=unify_db();$db->beginTransaction();
+        try{
+            // Serialize deletion with incoming contact/rental requests.
+            $lock=$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':'';
+            $post=unify_sql('SELECT owner_id,state FROM unify_posts WHERE id=?'.$lock,[$id])->fetch();
+            if(!$post)unify_fail(404,'This post is no longer available.');
+            if($post['owner_id']!==$uid)unify_fail(403,'Only the author can delete this post.');
+            unify_sql("UPDATE unify_posts SET state='deleted',title='[Deleted post]',body='',city='',price_cents=0,event_at='',updated_at=? WHERE id=? AND owner_id=?",[time(),$id,$uid]);
+            foreach(['unify_saves','unify_rsvps','unify_post_votes']as$table)unify_sql("DELETE FROM $table WHERE post_id=?",[$id]);
+            unify_sql("UPDATE unify_requests SET state='cancelled' WHERE post_id=? AND state IN ('pending','accepted')",[$id]);
+            $db->commit();
+        }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        unify_json(['ok'=>true]);
+    }
     if($action==='post-close'){
         $id=unify_id($body);$post=unify_post($id);if($post['owner_id']!==$uid)unify_fail(403,'Only the author can close this post.');
-        unify_sql("UPDATE unify_posts SET state='closed',updated_at=? WHERE id=? AND owner_id=?",[time(),$id,$uid]);unify_json(['ok'=>true]);
+        unify_sql("UPDATE unify_posts SET state='closed',updated_at=? WHERE id=? AND owner_id=? AND state='active'",[time(),$id,$uid]);unify_json(['ok'=>true]);
     }
     if(in_array($action,['save','rsvp'],true)){
         $id=unify_id($body);$post=unify_post($id);$enabled=$body['enabled']??null;if(!is_bool($enabled))unify_fail(422,'Invalid selection.');
@@ -143,12 +158,12 @@ function unify_community_dispatch(string $action, array $body): void {
         $id=unify_id($body);$request=unify_sql('SELECT r.*,p.owner_id,p.state AS post_state FROM unify_requests r JOIN unify_posts p ON p.id=r.post_id WHERE r.id=?',[$id])->fetch();
         if(!$request||!in_array($uid,[$request['user_id'],$request['owner_id']],true))unify_fail(404,'Conversation not found.');
         if($action==='request-message'){
-            if($request['post_state']==='hidden'||!in_array($request['state'],['pending','accepted'],true))unify_fail(409,'This request is no longer open for messages.');
+            if(in_array($request['post_state'],['hidden','deleted'],true)||!in_array($request['state'],['pending','accepted'],true))unify_fail(409,'This request is no longer open for messages.');
             unify_limit('private-message',$uid,60);$text=unify_text($body,'body',2000);
             unify_sql('INSERT INTO unify_request_messages(id,request_id,user_id,body,created_at) VALUES(?,?,?,?,?)',[bin2hex(random_bytes(16)),$id,$uid,$text,time()]);
         }
         $messages=unify_sql('SELECT m.id,m.body,m.created_at,u.name AS author FROM unify_request_messages m JOIN unify_users u ON u.id=m.user_id WHERE m.request_id=? ORDER BY m.created_at,m.id LIMIT 200',[$id])->fetchAll();
-        unify_json(['messages'=>$messages,'open'=>$request['post_state']!=='hidden'&&in_array($request['state'],['pending','accepted'],true)]);
+        unify_json(['messages'=>$messages,'open'=>!in_array($request['post_state'],['hidden','deleted'],true)&&in_array($request['state'],['pending','accepted'],true)]);
     }
     if($action==='reports'){
         if(!unify_admin($user))unify_fail(403,'Administrator access required.');
