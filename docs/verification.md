@@ -51,3 +51,15 @@ The academic integration is an example-data preview, not a live university conne
 - Checked the live saved-chat notice, simpler profile form, header sign-out, rotating practical suggestions with academic chips last, and revised landing-page wording. Actual device and screen-reader testing remains outstanding.
 
 Still to verify: an Actions run publishing to the relocated host, real email delivery and recovery, public Google sign-in with a separate account, and authenticated community operations with separate live accounts. Local integration tests do not establish that these production paths have passed.
+
+## Compact service chat and post deletion, 3 December 2026
+
+- Passed 114 account/community integration checks and the 7 jobs-reader/context checks. Syntax, HTML IDs, product copy, and secret scans passed. The integration suite uses a disposable local SQLite database, with no external provider or email calls.
+- Checked compact chat on desktop and a 390-pixel browser viewport. A selected local advert populated an editable question; closing/reopening retained its draft and the Jobs search filter. Browser logs showed no errors in that flow.
+- Checked the mobile delete confirmation and its initial Keep post focus. Cancelling preserved the post. Integration checks exercised actual deletion, ownership denial, closed posts, saved results, cancelled requests, and read-only request messages.
+- Pushed four implementation commits using the existing repository identity. Deployed the focused public-file archive through cPanel File Manager without uploading credentials or replacing private configuration or hosting handlers.
+- Live testing caught an advert's shift schedule incorrectly triggering academic preview. Added routing regressions and deployed the correction separately. A subsequent live provider response explained the selected job; the panel's full-chat link opened the saved conversation and restored both messages.
+- The first attempt after updating the backend encountered a changed-session warning. Reloading established the current account session; the next request and saved-history restoration succeeded. Existing session-change protection remains enabled.
+- Confirmed the live dashboard includes the compact launcher and delete confirmation markup. No existing live posts were deleted. Actual deletion and foreign-account rejection were verified locally; a multi-account live community test remains outstanding.
+
+The assistant still uses a bounded public-advert excerpt and existing public-source retrieval, not private account-wide engagement. Retrieved related sources may be broader than the selected advert. Saved job bookmarks remain browser-local. The university connection remains a preview.
