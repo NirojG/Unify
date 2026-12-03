@@ -53,8 +53,8 @@ function unify_body(): array {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     if ($origin !== '' && !hash_equals(unify_config()['base_url'], $origin)) unify_fail(403, 'Request origin is not allowed.');
     if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') unify_fail(415, 'JSON required.');
-    $raw = file_get_contents('php://input', false, null, 0, 16385);
-    if ($raw === false || strlen($raw) > 16384) unify_fail(413, 'Request is too large.');
+    $raw = file_get_contents('php://input', false, null, 0, 65537);
+    if ($raw === false || strlen($raw) > 65536) unify_fail(413, 'Request is too large.');
     try { $body = json_decode($raw, true, 16, JSON_THROW_ON_ERROR); } catch (JsonException) { unify_fail(400, 'Invalid request.'); }
     if (!is_array($body)) unify_fail(400, 'Invalid request.'); return $body;
 }
@@ -166,6 +166,10 @@ function unify_dispatch(): never {
     try{
         unify_session();$action=$_GET['action']??'session';if(!is_string($action))unify_fail(400,'Invalid action.');
         if($action==='google-callback')unify_google_callback();
+        if($action==='jobs'&&function_exists('unify_jobs_feed')){
+            if($_SERVER['REQUEST_METHOD']!=='GET')unify_fail(405,'GET required.');
+            unify_json(unify_jobs_feed());
+        }
         if($action==='session'){
             if($_SERVER['REQUEST_METHOD']!=='GET')unify_fail(405,'GET required.');
             $user=unify_current();$c=unify_config();unify_json(['user'=>$user?unify_public_user($user):null,'csrf'=>$_SESSION['csrf'],'google_enabled'=>!empty($c['google_client_id'])&&!empty($c['google_client_secret'])]);
@@ -216,6 +220,7 @@ function unify_dispatch(): never {
             $challenge=rtrim(strtr(base64_encode(hash('sha256',$verifier,true)),'+/','-_'),'=');
             $url='https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query(['client_id'=>$c['google_client_id'],'redirect_uri'=>$c['base_url'].'/auth/index.php?action=google-callback','response_type'=>'code','scope'=>'openid email profile','state'=>$state,'code_challenge'=>$challenge,'code_challenge_method'=>'S256','prompt'=>'select_account']);unify_json(['url'=>$url]);
         }
+        if($action==='chat'&&function_exists('unify_assistant'))unify_assistant($body);
         if(function_exists('unify_community_dispatch'))unify_community_dispatch($action,$body);
         unify_fail(404,'Unknown action.');
     }catch(UnifyError $e){unify_json(['error'=>$e->getMessage()],$e->status);}

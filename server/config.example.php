@@ -13,4 +13,8 @@ return [
     'allow_loopback_http' => false,
     // Optional administrator addresses, validated against verified account email.
     'admin_emails' => [],
+    // Optional private AI configuration file, containing provider credentials.
+    'ai_config' => '',
+    // Private PDO configuration for the existing jobs database (read-only account recommended).
+    'jobs_config' => '',
 ];
