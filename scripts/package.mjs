@@ -39,7 +39,7 @@ await writeFile(
 await copyFile(path.join(output, "index.html"), path.join(output, "home.html"));
 for (const name of ["auth.html", "dashboard.html"]) {
   const source = await readFile(
-    path.join(root, "apps/jobs", name),
+    path.join(root, ".local/previews/jobs", name),
     "utf8",
   );
   await writeFile(path.join(output, name), portal(source));

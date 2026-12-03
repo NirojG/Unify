@@ -14,7 +14,7 @@ for (const [port, site] of [
   [4173, "apps/jobs"],
   [4174, "apps/ai"],
 ]) {
-  const dir = path.join(root, site);
+  const dir = path.join(root, ".local/previews", path.basename(site));
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");

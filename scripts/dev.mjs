@@ -76,7 +76,7 @@ for (const [port, site] of targets) {
       "-S",
       `127.0.0.1:${port}`,
       "-t",
-      portalRoot || path.join(root, site),
+      portalRoot || path.join(root, ".local/previews", path.basename(site)),
       path.join(root, "scripts/dev-router.php"),
     ],
     { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] },

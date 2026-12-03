@@ -5,13 +5,16 @@ export const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-export const sites = [
-  "apps/jobs",
-  "apps/ai",
-];
+export const sites = ["apps/jobs", "apps/ai"];
 const shared = await readdir(path.join(root, "shared"));
 for (const site of sites) {
-  const assets = path.join(root, site, "assets");
+  const output = path.join(root, ".local/previews", path.basename(site));
+  await mkdir(output, { recursive: true });
+  for (const file of await readdir(path.join(root, site))) {
+    if (/\.(?:html|css|js)$/.test(file))
+      await copyFile(path.join(root, site, file), path.join(output, file));
+  }
+  const assets = path.join(output, "assets");
   await mkdir(assets, { recursive: true });
   await copyFile(
     path.join(root, "assets/brand/unify-logo.jpeg"),
@@ -28,18 +31,17 @@ for (const site of sites) {
       '<script defer src="/assets/account.js"></script><script defer src="/assets/auth.js">',
     );
     const { writeFile } = await import("node:fs/promises");
-    await writeFile(path.join(root, site, "auth.html"), html);
-
+    await writeFile(path.join(output, "auth.html"), html);
   }
   if (shared.includes("dashboard.html"))
     await copyFile(
       path.join(root, "shared/dashboard.html"),
-      path.join(root, site, "dashboard.html"),
+      path.join(output, "dashboard.html"),
     );
   if (shared.includes("home.html"))
     await copyFile(
       path.join(root, "shared/home.html"),
-      path.join(root, site, "home.html"),
+      path.join(output, "home.html"),
     );
 }
 console.log(
