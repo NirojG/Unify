@@ -61,6 +61,7 @@ const jobsRoot = path.join(root, "apps/jobs");
 let jobs = portal(await readFile(path.join(jobsRoot, "index.html"), "utf8"));
 for (const file of ["app.js", "style.css", "tokens.css", "hosting-config.js"]) {
   jobs = jobs.replaceAll(`"/${file}"`, `"/jobs/${file}"`);
+  jobs = jobs.replaceAll(`"/${file}?`, `"/jobs/${file}?`);
   await copyFile(path.join(jobsRoot, file), path.join(output, "jobs", file));
 }
 await writeFile(path.join(output, "jobs/index.html"), jobs);

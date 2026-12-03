@@ -17,7 +17,9 @@
     <link rel="stylesheet" href="/tokens.css" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/assets/brand.css" />
-    <link rel="stylesheet" href="/assets/jobs-brand.css" />
+    <link rel="stylesheet" href="/assets/jobs-brand.css?v=20261203-compact" />
+    <link rel="stylesheet" href="/assets/assistant.css?v=20261203-compact" />
+    <script defer src="/assets/assistant.js?v=20261203-compact"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to jobs</a>
@@ -340,55 +342,10 @@
         ><span>Independent tool · Listings from Työmarkkinatori</span>
       </footer>
     </main>
-    <section
-      id="assistant-panel"
-      class="assistant-panel"
-      aria-labelledby="assistant-title"
-      hidden
-    >
-      <div class="assistant-heading">
-        <div>
-          <strong id="assistant-title">UnifyAI</strong
-          ><small>Your student life assistant</small>
-        </div>
-        <a
-          href="https://unify.ghanti.org/"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Open UnifyAI in a new tab"
-          >↗</a
-        ><button id="assistant-close" type="button" aria-label="Close UnifyAI">
-          ×
-        </button>
-      </div>
-      <p class="assistant-note">
-        Chat directly with UnifyAI. If it doesn’t load,
-        <a
-          href="https://unify.ghanti.org/"
-          target="_blank"
-          rel="noopener noreferrer"
-          >open it in a new tab</a
-        >.
-      </p>
-      <iframe
-        id="assistant-frame"
-        title="UnifyAI student life chat"
-        referrerpolicy="strict-origin-when-cross-origin"
-      ></iframe>
-    </section>
-    <button
-      id="assistant-launcher"
-      class="assistant-launcher"
-      type="button"
-      aria-expanded="false"
-      aria-controls="assistant-panel"
-    >
-      ✦ Ask UnifyAI
-    </button>
     <script defer src="/assets/icons.js"></script>
     <script defer src="/assets/account.js"></script>
     <script src="/hosting-config.js"></script>
     <script src="/assets/routes.js"></script>
-    <script src="/app.js"></script>
+    <script src="/app.js?v=20261203-compact"></script>
   </body>
 </html>

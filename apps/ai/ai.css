@@ -1,3 +1,21 @@
+.ai-embedded .ai-sidebar,
+.ai-embedded .ai-header .brand-lockup,
+.ai-embedded .ai-header .jobs-link,
+.ai-embedded .ai-header [data-signout] { display: none; }
+.ai-embedded .ai-header { padding: 6px 12px; }
+.ai-embedded .ai-header nav { width: 100%; justify-content: flex-end; gap: 8px; }
+.ai-embedded .ai-header .new-chat,
+.ai-embedded .ai-header .account-link { font-size: 0.72rem; min-height: 36px; padding: 8px 10px; }
+.ai-embedded .conversation { padding: 20px 14px 12px; }
+.ai-embedded .welcome { padding-top: 8px; }
+.ai-embedded .welcome h1 { font-size: 1.65rem; }
+.ai-embedded .welcome-copy { font-size: 0.82rem; }
+.ai-embedded .prompt-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-embedded .prompt-grid button { min-height: 94px; padding: 12px; }
+.ai-embedded .prompt-grid strong { font-size: 0.78rem; }
+.ai-embedded .prompt-grid small { display: none; }
+.ai-embedded .topic-scroll { display: none; }
+.ai-embedded .message { font-size: 0.85rem; }
 .ai-arrival {
   position: fixed;
   inset: 0;
@@ -584,3 +602,6 @@ body {
 @media (max-width: 600px) { .ai-header { gap: 6px; padding: 10px 14px; } .ai-header nav { gap: 4px; } .ai-header .header-signout, .ai-header .new-chat, .ai-header .account-link { padding: 8px; font-size: .75rem; } .ai-header .jobs-link, .ai-header .brand-label { display: none; } .ai-header .unify-logo { width: 80px; } }
 @media (min-width: 1000px) { .ai-sidebar { overflow-y: auto; } }
 .chat-memory { margin: 8px 0 0; text-align: center; font-size: .75rem; color: var(--mint-ink); line-height: 1.5; }
+
+.ai-embedded .composer-area { padding: 10px 12px 12px; }
+.ai-embedded .composer-note { font-size: .65rem; }

@@ -1,6 +1,10 @@
 "use strict";
+const embedded = window.parent !== window && new URLSearchParams(location.search).get("embed") === "service";
+if (embedded) document.body.classList.add("ai-embedded");
+const notifyParent = (data) => { if (embedded) parent.postMessage(data, location.origin); };
 // A brief first-visit welcome; returning visits keep the chat immediately usable.
 (() => {
+  if (embedded) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let firstVisit = true;
   try {
@@ -52,6 +56,7 @@ function setThreadUrl(id) {
   const url = new URL(location.href);
   if (id) url.searchParams.set("chat", id); else url.searchParams.delete("chat");
   window.history.replaceState(null, "", url);
+  notifyParent({ type: "unify:thread", id });
 }
 function renderHistory() {
   for (const id of ["historyList", "historyDialogList"]) {
@@ -505,7 +510,7 @@ syncHistoryAccount().then(async () => {
   const requested = new URL(location.href).searchParams.get("chat");
   setBusy(false);
   if (historyOwner && /^[a-f0-9]{32}$/.test(requested || "")) await openSavedChat(requested);
-}).catch(() => { status.textContent = "Account history is unavailable. Refresh before continuing."; }).finally(() => setBusy(false));
+}).catch(() => { status.textContent = "Account history is unavailable. Refresh before continuing."; }).finally(() => { setBusy(false); notifyParent({ type: "unify:ready" }); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !busy) syncHistoryAccount().catch(() => { status.textContent = "Could not refresh account history."; });
 });
@@ -550,7 +555,7 @@ const starter = new URLSearchParams(location.search).get("prompt");
 if (starter && starter.length <= 4000) input.value = starter;
 window.addEventListener("message", (event) => {
   const parentOrigin = new URL(
-    window.UNIFY_LINKS?.jobs || "https://unifyjobs.ghanti.org/",
+    window.UNIFY_LINKS?.jobs || "https://unifyjobs.ghanti.org/", location.href,
   ).origin;
   if (
     event.source !== parent ||
@@ -559,4 +564,19 @@ window.addEventListener("message", (event) => {
   )
     return;
   if (!busy && !history.length) rotateWelcome();
+});
+
+// Context is a reviewable user question, never a hidden system instruction.
+window.addEventListener("message", (event) => {
+  if (!embedded || event.source !== parent || event.origin !== location.origin || event.data?.type !== "unify:context") return;
+  if (busy) { notifyParent({ type: "unify:context-busy" }); return; }
+  const prompt = event.data.prompt;
+  if (typeof prompt !== "string" || new TextEncoder().encode(prompt).length > 3900) return;
+  el("newChat").click();
+  input.value = prompt;
+  input.dispatchEvent(new Event("input"));
+  status.textContent = "Listing added. Review your question, then send when ready.";
+});
+if (embedded) document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !el("historyDialog").open) notifyParent({ type: "unify:close" });
 });

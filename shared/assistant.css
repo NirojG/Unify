@@ -1,0 +1,28 @@
+.unify-assistant-launcher {
+  position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 45;
+  min-height: 44px; padding: 11px 16px; border: 1px solid #d2e3ed; border-radius: 999px;
+  background: white; color: var(--blue); font: 600 0.8rem var(--unify-font, "Plus Jakarta Sans", system-ui);
+  box-shadow: 0 4px 20px #163c581a; cursor: pointer;
+}
+.unify-assistant-launcher:hover { background: var(--mint); }
+dialog.unify-assistant {
+  position: fixed; inset: auto 12px 12px auto; margin: 0; padding: 0; max-width: none;
+  width: min(420px, calc(100vw - 24px)); height: min(680px, calc(100dvh - 24px)); max-height: none;
+  border: 1px solid var(--line); border-radius: 20px; background: white; color: var(--ink);
+  box-shadow: 0 16px 70px #193e6029; overflow: hidden;
+}
+dialog.unify-assistant[open] { display: flex; flex-direction: column; }
+.unify-assistant::backdrop { background: #152e4326; backdrop-filter: none; }
+.unify-assistant-heading { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.unify-assistant-heading > div { flex: 1; }
+.unify-assistant-heading strong { display: block; font-size: 0.95rem; color: var(--blue); }
+.unify-assistant-heading small { display: block; font-size: 0.68rem; color: var(--muted); margin-top: 3px; }
+.unify-assistant-full { font-size: 0.7rem; color: var(--blue); padding: 10px 0; }
+.unify-assistant-close { min-width: 40px; min-height: 40px; border: 0; background: var(--canvas); color: var(--ink); border-radius: 50%; font-size: 1.4rem; cursor: pointer; }
+.unify-assistant-context { flex-shrink: 0; margin: 0; padding: 9px 14px; font-size: 0.72rem; color: var(--mint-ink); background: #effaf6; overflow-wrap: anywhere; max-height: 66px; overflow-y: auto; }
+.unify-assistant iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: white; }
+.job-ai { border: 1px solid var(--line); background: #f0f8fc; color: var(--blue); border-radius: 10px; padding: 9px 12px; min-height: 40px; font-family: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.job-ai:hover { background: var(--mint); }
+@media (min-width: 600px) { dialog.unify-assistant { right: 20px; bottom: 20px; } }
+@media (prefers-reduced-motion: no-preference) { dialog.unify-assistant[open] { animation: unify-assistant-in 160ms ease-out; } }
+@keyframes unify-assistant-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
