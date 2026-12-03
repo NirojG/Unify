@@ -532,6 +532,25 @@ try {
     message: "What is my next class?",
     history: [],
   });
+  const savedChat = gradeReply.data.thread_id;
+  check(/^[a-f0-9]{32}$/.test(savedChat) && gradeReply.data.saved, "Signed-in replies get a saved conversation");
+  check((await owner.call("chat-list", {})).data.threads.some(t => t.id === savedChat), "Owner can list saved conversations");
+  const restoredChat = await owner.call("chat-load", {thread_id: savedChat});
+  check(restoredChat.data.messages.length === 2 && restoredChat.data.messages[1].text === gradeReply.data.reply && restoredChat.data.messages[1].sources[0].url === "/dashboard.html#studies", "Saved messages and source metadata are restored");
+  check((await visitor.call("chat-load", {thread_id: savedChat})).status === 404, "Another account cannot read a conversation");
+  check((await visitor.call("chat", {thread_id: savedChat, message: "Show my grades"})).status === 404, "Another account cannot append to a conversation");
+  check((await guest.call("chat-list", {})).status === 401, "Guests cannot list history");
+  check((await guest.call("chat-load", {thread_id: savedChat})).status === 401, "Guests cannot load history");
+  check((await guest.call("chat", {thread_id: savedChat, message: "Show my grades"})).status === 401, "Guests cannot continue saved chats");
+  check((await owner.call("chat-list", {offset: -1})).status === 422, "History pagination rejects invalid offsets");
+  check((await owner.call("chat-load", {thread_id: "invalid"})).status === 422, "History rejects malformed conversation identifiers");
+  check((await owner.call("chat", {thread_id: savedChat, message: "Find a study group"})).status === 503, "Provider failure is returned without saving a partial turn");
+  check((await owner.call("chat-load", {thread_id: savedChat})).data.messages.length === 2, "Failed turn does not corrupt history");
+  check((await owner.call("chat", {thread_id: savedChat, message: "Show my grades", history: "untrusted client context"})).status === 200, "Conversation lock releases after failure and server uses stored context");
+  check((await owner.call("chat-load", {thread_id: savedChat})).data.messages.length === 4, "Existing conversation accepts the next complete turn");
+  const returningOwner = new Client(); await returningOwner.call("session");
+  await returningOwner.call("login", {email: "owner@example.test", password});
+  check((await returningOwner.call("chat-load", {thread_id: savedChat})).data.messages.length === 4, "Owner can restore history in a separate signed-in session");
   check(
     scheduleReply.status === 200 &&
       scheduleReply.data.sources[0].url === "/dashboard.html#studies",

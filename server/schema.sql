@@ -92,3 +92,21 @@ CREATE TABLE IF NOT EXISTS unify_comment_votes (
  value INTEGER NOT NULL,
  PRIMARY KEY(comment_id,user_id)
 );
+CREATE TABLE IF NOT EXISTS unify_ai_threads (
+ id VARCHAR(32) PRIMARY KEY,
+ user_id VARCHAR(32) NOT NULL,
+ title VARCHAR(240) NOT NULL,
+ created_at BIGINT NOT NULL,
+ updated_at BIGINT NOT NULL,
+ busy_until BIGINT NOT NULL DEFAULT 0,
+ UNIQUE(user_id,id)
+);
+CREATE TABLE IF NOT EXISTS unify_ai_messages (
+ thread_id VARCHAR(32) NOT NULL,
+ sequence_no INTEGER NOT NULL,
+ sender VARCHAR(16) NOT NULL,
+ body TEXT NOT NULL,
+ metadata TEXT NOT NULL,
+ created_at BIGINT NOT NULL,
+ PRIMARY KEY(thread_id,sequence_no)
+);

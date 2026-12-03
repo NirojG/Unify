@@ -222,7 +222,8 @@ function unify_dispatch(): never {
             $challenge=rtrim(strtr(base64_encode(hash('sha256',$verifier,true)),'+/','-_'),'=');
             $url='https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query(['client_id'=>$c['google_client_id'],'redirect_uri'=>$c['base_url'].'/auth/index.php?action=google-callback','response_type'=>'code','scope'=>'openid email profile','state'=>$state,'code_challenge'=>$challenge,'code_challenge_method'=>'S256','prompt'=>'select_account']);unify_json(['url'=>$url]);
         }
-        if($action==='chat'&&function_exists('unify_assistant'))unify_assistant($body);
+        if($action==='chat'&&function_exists('unify_assistant'))unify_json(function_exists('unify_chat')?unify_chat($body):unify_assistant($body));
+        if(function_exists('unify_chat_dispatch'))unify_chat_dispatch($action,$body);
         if(function_exists('unify_community_dispatch'))unify_community_dispatch($action,$body);
         unify_fail(404,'Unknown action.');
     }catch(UnifyError $e){unify_json(['error'=>$e->getMessage()],$e->status);}

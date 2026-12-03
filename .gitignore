@@ -28,6 +28,7 @@
 !server/assistant.php
 !server/jobs.php
 !server/academics.php
+!server/chat.php
 !server/config.example.php
 !server/ai-config.example.php
 !server/schema.sql

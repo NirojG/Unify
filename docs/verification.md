@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 81 account, community, forum, request, and academic-preview behaviors. Test dates are relative to the execution date.
+`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 96 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
 
 Coverage includes email verification, single-use recovery links, session revocation, CSRF/origin checks, account ownership, rate limits, posts, private requests and follow-up messages, saved posts, RSVPs, overlapping rental dates, moderation, threaded replies, per-account voting, reply editing/removal, nesting limits, and authenticated academic previews.
 

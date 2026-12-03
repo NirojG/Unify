@@ -20,6 +20,7 @@ $indexes=[
  'unify_messages_request'=>['unify_request_messages','request_id,created_at'],
  'unify_tokens_user'=>['unify_auth_tokens','user_id,purpose'],
  'unify_limits_expiry'=>['unify_auth_limits','expires_at']
+ ,'unify_ai_owner'=>['unify_ai_threads','user_id,updated_at']
 ];
 foreach($indexes as$name=>[$table,$columns]){
  if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$db->exec("CREATE INDEX IF NOT EXISTS $name ON $table($columns)");

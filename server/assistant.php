@@ -16,9 +16,9 @@ function unify_ai_context(string $question): array {
     foreach($rows as &$row){$row['body']=implode('',array_slice(preg_split('//u',$row['body'],-1,PREG_SPLIT_NO_EMPTY)?:[],0,700));}
     return $rows;
 }
-function unify_assistant(array $body): never {
+function unify_assistant(array $body): array {
     $message=unify_text($body,'message',4000);
-    if(function_exists('unify_study_question')&&unify_study_question($message)){$user=unify_require_user();unify_limit('study-chat',$user['id'],60);unify_json(unify_study_reply($message,$user));}
+    if(function_exists('unify_study_question')&&unify_study_question($message)){$user=unify_require_user();unify_limit('study-chat',$user['id'],60);return unify_study_reply($message,$user);}
     unify_limit('assistant','',15);
     $file=(unify_config()['ai_config']??'')?:getenv('UNIFY_AI_CONFIG');
     if(!$file||!is_file($file))unify_fail(503,'UnifyAI is not configured on this server yet.');
@@ -53,5 +53,5 @@ function unify_assistant(array $body): never {
     $answer=json_decode($content,true,16,JSON_THROW_ON_ERROR);if(!is_array($answer)||!is_string($answer['reply']??null)||strlen($answer['reply'])>20000)throw new RuntimeException('Invalid reply.');
     $actions=is_array($answer['suggested_actions']??null)?array_values(array_filter($answer['suggested_actions'],fn($value)=>is_string($value)&&strlen($value)<=200)):[];
     // Source links are generated from retrieved database rows, never by the model.
-    unify_json(['reply'=>$answer['reply'],'category'=>is_string($answer['category']??null)?$answer['category']:'general','suggested_actions'=>array_slice($actions,0,3),'sources'=>[...array_map(fn($row)=>['title'=>$row['title'],'kind'=>$row['kind'],'url'=>'/dashboard.html#post='.$row['id']],$context),...array_map(fn($job)=>['title'=>$job['title'],'kind'=>'job','url'=>$job['url']],$jobContext)]]);
+    return ['reply'=>$answer['reply'],'category'=>is_string($answer['category']??null)?$answer['category']:'general','suggested_actions'=>array_slice($actions,0,3),'sources'=>[...array_map(fn($row)=>['title'=>$row['title'],'kind'=>$row['kind'],'url'=>'/dashboard.html#post='.$row['id']],$context),...array_map(fn($job)=>['title'=>$job['title'],'kind'=>'job','url'=>$job['url']],$jobContext)]];
 }

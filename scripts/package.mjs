@@ -51,6 +51,7 @@ for (const name of [
   "assistant.php",
   "jobs.php",
   "academics.php",
+  "chat.php",
 ])
   await copyFile(
     path.join(root, "server", name),
@@ -67,6 +68,7 @@ const aiRoot = path.join(root, "apps/ai");
 let ai = portal(await readFile(path.join(aiRoot, "index.html"), "utf8"));
 for (const file of ["ai.css", "ai.js"]) {
   ai = ai.replaceAll(`"/${file}"`, `"/ai/${file}"`);
+  ai = ai.replaceAll(`"/${file}?`, `"/ai/${file}?`);
   await copyFile(path.join(aiRoot, file), path.join(output, "ai", file));
 }
 await writeFile(path.join(output, "ai/index.html"), ai);
