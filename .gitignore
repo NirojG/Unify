@@ -50,9 +50,15 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 
 # New, credential-free authentication source is explicitly approved for publication.
 !server/
-!server/*.php
+!server/index.php
+!server/lib.php
+!server/community.php
+!server/assistant.php
+!server/jobs.php
+!server/academics.php
+!server/ai-config.example.php
 !server/config.example.php
-!server/*.sql
+!server/schema.sql
 !shared/*.html
 !unify.ghanti.org/unify.ghanti.org/auth.html
 !unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth.html
@@ -68,3 +74,22 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 !scripts/init-db.php
 !unify.ghanti.org/unify.ghanti.org/dashboard.html
 !unifyjobs.ghanti.org/unifyjobs.ghanti.org/dashboard.html
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/assistant.php
+!unify.ghanti.org/unify.ghanti.org/auth/assistant.php
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/home.html
+!unify.ghanti.org/unify.ghanti.org/home.html
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/jobs.php
+!unify.ghanti.org/unify.ghanti.org/auth/jobs.php
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/academics.php
+!unify.ghanti.org/unify.ghanti.org/auth/academics.php
+
+# Final safeguards take precedence over source and generated-asset allowlists.
+.local/
+.reference-unify/
+**/.env*
+**/config.php
+**/*config.local.php
+**/*.sqlite*
+**/*.log
+**/error_log
+**/assets/**/*.php
