@@ -63,3 +63,14 @@ Still to verify: an Actions run publishing to the relocated host, real email del
 - Confirmed the live dashboard includes the compact launcher and delete confirmation markup. No existing live posts were deleted. Actual deletion and foreign-account rejection were verified locally; a multi-account live community test remains outstanding.
 
 The assistant still uses a bounded public-advert excerpt and existing public-source retrieval, not private account-wide engagement. Retrieved related sources may be broader than the selected advert. Saved job bookmarks remain browser-local. The university connection remains a preview.
+
+## Inbox and notification release
+
+- Passed 180 account/community/social integration checks against a disposable SQLite database, plus 7 jobs-reader/context checks. Syntax, HTML IDs and credential scans passed for 19 scripts and 13 PHP files.
+- Local browser checks verified reviewing/accepting an introduction, sending a message, notification history, blocking/unblocking, reported-message disclosure, and activity-chat entry. The 390-pixel viewport showed a dedicated conversation view, usable composer, Inbox back control and restored in-page drafts after switching.
+- Verified cross-tab local sign-out: an already open Inbox cleared its private content and displayed the sign-in gate after the account session changed. Restored the synthetic local account afterward.
+- Imported six additive tables and three indexes into the live Unify database through cPanel phpMyAdmin; the UI reported 9 successful queries. The new tables explicitly use utf8mb4. Existing records, private configurations and runtime database grants were preserved.
+- Deployed the focused public-file archive through cPanel File Manager, then the small session/navigation follow-up. No local test database, credentials, private messages or legacy API secrets were included.
+- Live Inbox and Notifications read successfully without browser console errors. Opened the existing Football activity's group as its owner, verifying live creation/membership checks and the group composer. Checked the phone view and back navigation on that live group. No test messages were sent to other live users and no existing posts were changed.
+- A real incoming activity join produced an unread live notification during final verification. Earlier interactions were not backfilled.
+- Multi-account acceptance/sending/blocking and private-report authorization were exercised locally. A full multi-account live messaging exchange, physical-device keyboard/screen-reader testing, automated retention and production load testing remain outstanding. This release uses visible-page polling, not push delivery.

@@ -20,7 +20,7 @@ Alerts start when this release is installed; earlier replies and votes are not b
 
 ## Privacy and moderation
 
-Direct conversations require participant ownership; group conversations require current activity membership. IDs and URLs alone do not grant access. Private messages are stored on the server, are not end-to-end encrypted, and are not included in UnifyAI context or GitHub. Hosting/database operators remain responsible for protecting stored data and backups.
+Open Inbox views recheck the account on visibility changes, periodic refreshes and permission errors, clearing their private content when the account changes. Direct conversations require participant ownership; group conversations require current activity membership. IDs and URLs alone do not grant access. Private messages are stored on the server, are not end-to-end encrypted, and are not included in UnifyAI context or GitHub. Hosting/database operators remain responsible for protecting stored data and backups.
 
 Block stops messages and new connection/listing requests between the two accounts. Existing listing conversations become read-only. Blocked senders' messages are hidden in direct/group views, and blocked actors do not appear in new alerts or people search. Blocking an activity host also restricts access to that host's group. Blocked accounts can be unblocked from Inbox.
 
