@@ -1,6 +1,6 @@
 # Account-owned AI conversations
 
-Signed-in UnifyAI conversations are saved in the application's database. History is available from the AI header on phones and from the sidebar on larger screens. New chat starts a separate conversation; it does not erase existing conversations. Returning users can reopen a saved conversation and continue it. Guest chats are not saved to an account, and earlier unsaved browser-only chats cannot be recovered.
+Signed-in UnifyAI conversations are saved in the application's database. History uses a full-height conversation sidebar on desktop and a slide-out drawer on phones or inside compact service chat. The header toggle opens or collapses it. Both layouts share the same list, with Today/Yesterday/Previous 7 days/Earlier groups, account-scoped title search and pagination. New chat starts a separate conversation; it does not erase existing conversations. Returning users can reopen a saved conversation and continue it. Guest chats are not saved to an account, and earlier unsaved browser-only chats cannot be recovered.
 
 A short notice below the composer explains account saving and how to reopen History. The message describes saved transcripts, not permanent model memory. Practical suggestion cards and topic chips change on visits and through the existing welcome refresh controls. Academic-preview chips remain at the end of the topic row.
 
@@ -21,3 +21,11 @@ Deploy `server/chat.php`, `server/index.php`, `server/lib.php` and `server/assis
 The integration suite checks private ownership for reads and continuation, guest restrictions, list pagination validation, saved source metadata, complete-turn persistence, failed-turn cleanup, continuing an existing conversation, and restoration from a separate signed-in session. Academic-preview replies provide deterministic coverage without external provider calls. Run `node tests/integration.mjs` and the normal source checks before deployment. Live provider-backed continuation and target-host database behavior require browser verification after the migration.
 
 For supported GPT-OSS models, provider requests use a strict JSON schema, low reasoning effort and a 2,048-token completion budget to leave room for the visible answer. Other configured models retain JSON object mode. These settings follow [Groq's structured output documentation](https://console.groq.com/docs/structured-outputs) and [reasoning guidance](https://console.groq.com/docs/reasoning). Provider failures log only HTTP status and a validated error code; prompts, replies and credentials are not logged.
+
+## Conversation sidebar navigation
+
+Selecting a saved chat loads it in the current window without reloading the application. The selected row and compact conversation title identify the open chat. Drafts and scroll positions are retained in page memory when moving between conversations, and browser Back/Forward restores the selected conversation. Explicit New chat starts a fresh draft. Reloading clears unsent drafts; only successfully saved exchanges are retained in the database.
+
+A previous conversation stays visible while the next loads. Rapid selection aborts the older load and ignores its stale response. Switching is disabled while an AI reply is being generated. Failed loads leave the current conversation intact. Search matches conversation titles across the owner's saved history, with literal handling of SQL wildcard characters. No schema migration is required for this update.
+
+The phone toolbar uses compact labelled icons, the drawer uses native dialog focus handling and Escape/backdrop dismissal, and reduced-motion preferences disable the entry animations. Choosing a saved conversation closes the drawer without automatically opening the keyboard. Visual viewport sizing and safe-area padding keep the composer within the visible phone screen; physical-device keyboard checks remain separate from browser viewport verification.
