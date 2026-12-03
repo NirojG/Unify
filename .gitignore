@@ -1,0 +1,33 @@
+# Publish reviewed frontend files and documentation only.
+*
+!.gitignore
+!README.md
+!docs/
+!docs/**
+!unify.ghanti.org/
+unify.ghanti.org/*
+!unify.ghanti.org/unify.ghanti.org/
+unify.ghanti.org/unify.ghanti.org/*
+!unify.ghanti.org/unify.ghanti.org/index.html
+!unifyjobs.ghanti.org/
+unifyjobs.ghanti.org/*
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/
+unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/index.html
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/app.js
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/style.css
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/tokens.css
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/hosting-config.js
+# Never publish secrets, API code, server settings, logs, or database exports.
+**/.env*
+**/*.php
+**/*.ini
+**/.htaccess
+**/api/
+**/config.php
+**/*private*/
+**/*.sql*
+**/*.gz
+**/*.zip
+**/*.log
+**/error_log
