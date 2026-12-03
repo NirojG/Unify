@@ -70,3 +70,10 @@ CREATE TABLE IF NOT EXISTS unify_reports (
  created_at BIGINT NOT NULL,
  PRIMARY KEY(post_id,user_id)
 );
+CREATE TABLE IF NOT EXISTS unify_request_messages (
+ id VARCHAR(32) PRIMARY KEY,
+ request_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ body TEXT NOT NULL,
+ created_at BIGINT NOT NULL
+);

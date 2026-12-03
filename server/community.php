@@ -26,6 +26,11 @@ function unify_date(string $value): bool {
 }
 function unify_community_dispatch(string $action, array $body): void {
     $user=unify_current();$uid=$user['id']??'';
+    if($action==='post'){
+        $id=unify_id($body);unify_post($id);
+        $post=unify_sql("SELECT p.*,u.name AS author, EXISTS(SELECT 1 FROM unify_saves s WHERE s.post_id=p.id AND s.user_id=?) AS saved, EXISTS(SELECT 1 FROM unify_rsvps r WHERE r.post_id=p.id AND r.user_id=?) AS joined FROM unify_posts p JOIN unify_users u ON u.id=p.owner_id WHERE p.id=?",[$uid,$uid,$id])->fetch();
+        unify_json(['post'=>$post]);
+    }
     if($action==='posts'){
         $kind=unify_text($body,'kind',16,false);$search=unify_text($body,'search',120,false);$city=unify_text($body,'city',80,false);$view=unify_text($body,'view',16,false);
         $offset=$body['offset']??0;if(!is_int($offset)||$offset<0||$offset>10000)unify_fail(422,'Invalid page.');
@@ -39,7 +44,7 @@ function unify_community_dispatch(string $action, array $body): void {
         $more=count($rows)>24;if($more)array_pop($rows);unify_json(['posts'=>$rows,'has_more'=>$more]);
     }
     if($action==='post-details'){
-        $post=unify_post(unify_id($body));$comments=unify_sql('SELECT c.id,c.body,c.created_at,c.user_id,u.name AS author FROM unify_comments c JOIN unify_users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at,c.id LIMIT 200',[$post['id']])->fetchAll();
+        $post=unify_post(unify_id($body),false);if($post['state']!=='active'&&!($post['state']==='closed'&&$post['owner_id']===$uid))unify_fail(404,'This post is no longer available.');$comments=unify_sql('SELECT c.id,c.body,c.created_at,c.user_id,u.name AS author FROM unify_comments c JOIN unify_users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at,c.id LIMIT 200',[$post['id']])->fetchAll();
         unify_json(['comments'=>$comments]);
     }
     $user=unify_require_user();$uid=$user['id'];
@@ -99,7 +104,7 @@ function unify_community_dispatch(string $action, array $body): void {
         $db=unify_db();$db->beginTransaction();try{
             $row=unify_sql('SELECT * FROM unify_requests WHERE id=?',[$id])->fetch();if(!$row)unify_fail(404,'Request not found.');
             $lock=$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':'';$post=unify_sql('SELECT * FROM unify_posts WHERE id=?'.$lock,[$row['post_id']])->fetch();
-            $row=unify_sql('SELECT * FROM unify_requests WHERE id=?',[$id])->fetch();
+            $row=unify_sql('SELECT * FROM unify_requests WHERE id=?'.$lock,[$id])->fetch();
             if($decision==='cancelled'){
                 if($row['user_id']!==$uid||!in_array($row['state'],['pending','accepted'],true))unify_fail(403,'You cannot cancel this request.');
             }else{
@@ -112,6 +117,17 @@ function unify_community_dispatch(string $action, array $body): void {
     if($action==='report'){
         $id=unify_id($body);unify_post($id);$reason=unify_text($body,'reason',500);unify_limit('report',$uid,15);
         $insert=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?'INSERT IGNORE':'INSERT OR IGNORE';unify_sql("$insert INTO unify_reports(post_id,user_id,reason,created_at) VALUES(?,?,?,?)",[$id,$uid,$reason,time()]);unify_json(['ok'=>true]);
+    }
+    if(in_array($action,['request-thread','request-message'],true)){
+        $id=unify_id($body);$request=unify_sql('SELECT r.*,p.owner_id,p.state AS post_state FROM unify_requests r JOIN unify_posts p ON p.id=r.post_id WHERE r.id=?',[$id])->fetch();
+        if(!$request||!in_array($uid,[$request['user_id'],$request['owner_id']],true))unify_fail(404,'Conversation not found.');
+        if($action==='request-message'){
+            if($request['post_state']==='hidden'||!in_array($request['state'],['pending','accepted'],true))unify_fail(409,'This request is no longer open for messages.');
+            unify_limit('private-message',$uid,60);$text=unify_text($body,'body',2000);
+            unify_sql('INSERT INTO unify_request_messages(id,request_id,user_id,body,created_at) VALUES(?,?,?,?,?)',[bin2hex(random_bytes(16)),$id,$uid,$text,time()]);
+        }
+        $messages=unify_sql('SELECT m.id,m.body,m.created_at,u.name AS author FROM unify_request_messages m JOIN unify_users u ON u.id=m.user_id WHERE m.request_id=? ORDER BY m.created_at,m.id LIMIT 200',[$id])->fetchAll();
+        unify_json(['messages'=>$messages,'open'=>$request['post_state']!=='hidden'&&in_array($request['state'],['pending','accepted'],true)]);
     }
     if($action==='reports'){
         if(!unify_admin($user))unify_fail(403,'Administrator access required.');

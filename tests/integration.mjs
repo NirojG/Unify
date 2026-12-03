@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const php=process.env.UNIFY_TEST_PHP||path.join(root,'.local/php/php.exe');
 await mkdir(path.join(root,'.local'),{recursive:true});const local=await mkdtemp(path.join(root,'.local/test-'));await mkdir(path.join(local,'mail'));await mkdir(path.join(local,'sessions'));
+const future=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
 const base='http://127.0.0.1:8096';const config={base_url:base,dsn:`sqlite:${path.join(local,'test.sqlite')}`,allow_loopback_http:true,mail_transport:'file',mail_directory:path.join(local,'mail'),admin_emails:['owner@example.test']};
 const configFile=path.join(local,'config.php');await writeFile(configFile,`<?php return json_decode(base64_decode('${Buffer.from(JSON.stringify(config)).toString('base64')}'),true);`);
 const env={...process.env,UNIFY_AUTH_CONFIG:configFile};const flags=['-d',`extension_dir=${path.join(path.dirname(php),'ext')}`,'-d','extension=pdo_sqlite','-d','extension=curl','-d',`session.save_path=${path.join(local,'sessions')}`];
@@ -37,7 +38,7 @@ try{
  const visitorToken=await register(visitor,'visitor@example.test','Visitor');await visitor.call('verify',{token:visitorToken});await visitor.call('login',{email:'visitor@example.test',password});
  const thirdToken=await register(third,'third@example.test','Third');await third.call('verify',{token:thirdToken});await third.call('login',{email:'third@example.test',password});await guest.call('session');
  check((await guest.call('post-create',{kind:'forum',title:'Hello',body:'Hello'})).status===401,'Guests cannot publish');
- const ids={};for(const kind of ['housing','market','forum','activities','freecycle','rentals','gigs']){const result=await owner.call('post-create',{kind,title:'Test '+kind,body:'Helpful public test content.',city:'Helsinki',price_cents:500,event_at:'2027-01-15T16:30'});check(result.status===200,kind+' publishes');ids[kind]=result.data.id;}
+ const ids={};for(const kind of ['housing','market','forum','activities','freecycle','rentals','gigs']){const result=await owner.call('post-create',{kind,title:'Test '+kind,body:'Helpful public test content.',city:'Helsinki',price_cents:500,event_at:future(10)+'T16:30'});check(result.status===200,kind+' publishes');ids[kind]=result.data.id;}
  const listing=await guest.call('posts',{});check(listing.data.posts.length===7,'Posts persist and are visible to guests');check(!JSON.stringify(listing.data).includes('owner@example.test')&&!JSON.stringify(listing.data).includes('password_hash'),'Public posts do not expose credentials or emails');
  check((await guest.call('posts',{kind:'freecycle'})).data.posts[0].price_cents===0,'Freecycle is always free');
  check((await visitor.call('post-edit',{id:ids.forum,kind:'forum',title:'Hijack',body:'No',city:'',price_cents:0})).status===403,'Cross-user post edit rejected');
@@ -49,12 +50,15 @@ try{
  check((await owner.call('posts',{view:'saved'})).data.posts.length===0,'Saved lists are private');
  await visitor.call('rsvp',{id:ids.activities,enabled:true});await visitor.call('rsvp',{id:ids.activities,enabled:true});check(Number((await guest.call('posts',{kind:'activities'})).data.posts[0].attendees)===1,'Activity RSVP is idempotent');
  check((await visitor.call('rsvp',{id:ids.market,enabled:true})).status===422,'Only activities accept RSVPs');
- check((await visitor.call('request',{id:ids.rentals,message:'May I borrow this?',start_date:'2027-01-02',end_date:'2027-01-04'})).status===200,'Rental request persists');
- check((await visitor.call('request',{id:ids.rentals,message:'Again',start_date:'2027-01-02',end_date:'2027-01-04'})).status===409,'Duplicate rental request rejected');
+ check((await visitor.call('request',{id:ids.rentals,message:'May I borrow this?',start_date:future(3),end_date:future(5)})).status===200,'Rental request persists');
+ check((await visitor.call('request',{id:ids.rentals,message:'Again',start_date:future(3),end_date:future(5)})).status===409,'Duplicate rental request rejected');
  const ownerRequests=await owner.call('requests',{});const request=ownerRequests.data.requests[0];check(ownerRequests.data.requests.length===1,'Owner receives request');check((await third.call('requests',{})).data.requests.length===0,'Private requests are not visible to others');
  check((await third.call('request-reply',{id:request.id,state:'accepted'})).status===403,'Only listing owner can accept');
  check((await owner.call('request-reply',{id:request.id,state:'accepted'})).status===200,'Owner accepts rental request');
- check((await third.call('request',{id:ids.rentals,message:'Overlapping dates',start_date:'2027-01-03',end_date:'2027-01-05'})).status===409,'Overlapping accepted rental dates rejected');
+ check((await owner.call('request-message',{id:request.id,body:'Private test follow-up.'})).status===200,'Private follow-up message persists');
+ check((await visitor.call('request-thread',{id:request.id})).data.messages.length===1,'Requester can read the private conversation');
+ check((await third.call('request-thread',{id:request.id})).status===404,'Other users cannot read private conversations');
+ check((await third.call('request',{id:ids.rentals,message:'Overlapping dates',start_date:future(4),end_date:future(6)})).status===409,'Overlapping accepted rental dates rejected');
  await visitor.call('report',{id:ids.market,reason:'Test report'});check((await visitor.call('reports',{})).status===403,'Moderation is admin only');check((await owner.call('reports',{})).data.reports.length===1,'Administrator sees reports');
  check((await owner.call('moderate',{id:ids.market})).status===200,'Administrator can hide reported content');check((await guest.call('post-details',{id:ids.market})).status===404,'Hidden post is not publicly readable');
  check((await owner.call('profile',{name:'Updated Name',university:'Test University',city:'Espoo'})).data.user.name==='Updated Name','Profile update persists');
