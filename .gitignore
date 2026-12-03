@@ -1,54 +1,26 @@
-# Publish reviewed frontend files and documentation only.
+# Publish only reviewed source files. Generated previews and private exports stay local.
 *
 !.gitignore
+!.gitattributes
 !README.md
-!docs/
-!docs/**
-!unify.ghanti.org/
-unify.ghanti.org/*
-!unify.ghanti.org/unify.ghanti.org/
-unify.ghanti.org/unify.ghanti.org/*
-!unify.ghanti.org/unify.ghanti.org/index.html
-!unifyjobs.ghanti.org/
-unifyjobs.ghanti.org/*
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/
-unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/index.html
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/app.js
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/style.css
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/tokens.css
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/hosting-config.js
-# Never publish secrets, API code, server settings, logs, or database exports.
-**/.env*
-**/*.php
-**/*.ini
-**/.htaccess
-**/api/
-**/config.php
-**/*private*/
-**/*.sql*
-**/*.gz
-**/*.zip
-**/*.log
-**/error_log
-
-# Reviewed design sources and tooling. Private exports remain excluded above.
+!apps/
+!apps/jobs/
+!apps/jobs/index.html
+!apps/jobs/app.js
+!apps/jobs/style.css
+!apps/jobs/tokens.css
+!apps/jobs/hosting-config.js
+!apps/ai/
+!apps/ai/index.html
+!apps/ai/ai.js
+!apps/ai/ai.css
+!assets/
+!assets/brand/
+!assets/brand/unify-logo.jpeg
 !shared/
-!shared/**
-!scripts/
-!scripts/*.mjs
-!tests/
-!tests/*.mjs
-!tests/*.php
-!Unify logo.jpeg
-!unify.ghanti.org/unify.ghanti.org/ai.js
-!unify.ghanti.org/unify.ghanti.org/ai.css
-!unify.ghanti.org/unify.ghanti.org/assets/
-!unify.ghanti.org/unify.ghanti.org/assets/**
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/**
-
-# New, credential-free authentication source is explicitly approved for publication.
+!shared/*.html
+!shared/*.css
+!shared/*.js
 !server/
 !server/index.php
 !server/lib.php
@@ -56,34 +28,21 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 !server/assistant.php
 !server/jobs.php
 !server/academics.php
-!server/ai-config.example.php
 !server/config.example.php
+!server/ai-config.example.php
 !server/schema.sql
-!shared/*.html
-!unify.ghanti.org/unify.ghanti.org/auth.html
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth.html
-!unify.ghanti.org/unify.ghanti.org/auth/
-!unify.ghanti.org/unify.ghanti.org/auth/index.php
-!unify.ghanti.org/unify.ghanti.org/auth/lib.php
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/index.php
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/lib.php
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/community.php
-!unify.ghanti.org/unify.ghanti.org/auth/community.php
+!scripts/
+!scripts/*.mjs
 !scripts/dev-router.php
 !scripts/init-db.php
-!unify.ghanti.org/unify.ghanti.org/dashboard.html
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/dashboard.html
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/assistant.php
-!unify.ghanti.org/unify.ghanti.org/auth/assistant.php
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/home.html
-!unify.ghanti.org/unify.ghanti.org/home.html
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/jobs.php
-!unify.ghanti.org/unify.ghanti.org/auth/jobs.php
-!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/academics.php
-!unify.ghanti.org/unify.ghanti.org/auth/academics.php
+!tests/
+!tests/*.mjs
+!tests/*.php
+!docs/
+!docs/*.md
 
-# Final safeguards take precedence over source and generated-asset allowlists.
+# Credentials, legacy APIs, backup data, and local tools are never source assets.
+private/
 .local/
 .reference-unify/
 **/.env*
@@ -92,4 +51,5 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 **/*.sqlite*
 **/*.log
 **/error_log
-**/assets/**/*.php
+**/*.gz
+**/*.zip

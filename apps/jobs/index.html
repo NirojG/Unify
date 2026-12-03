@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Find work and explore a growing student community with Unify: housing, activities, sharing, rentals, and everyday support in Finland."
+    />
+    <title>UNIFY JOBS | Find work in Finland</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/assets/brand.css" />
+    <link rel="stylesheet" href="/assets/jobs-brand.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to jobs</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand-lockup" href="/home.html" aria-label="Unify home"
+          ><img
+            class="unify-logo"
+            src="/assets/unify-logo.jpeg"
+            alt="Unify"
+            width="132"
+            height="52"
+          /><span class="brand-label">Jobs</span></a
+        >
+        <nav aria-label="Main navigation">
+          <a class="account-link" href="/auth.html" data-account-link>Sign in</a
+          ><a class="header-jobs" href="#job-finder">Find a job</a>
+          <details class="explore">
+            <summary>Explore Unify <span aria-hidden="true">⌄</span></summary>
+            <div class="explore-menu">
+              <p class="menu-label">YOUR STUDENT LIFE, CONNECTED</p>
+              <a
+                href="https://unify.ghanti.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                ><span>UnifyAI</span
+                ><small>Your student life assistant</small></a
+              ><a href="#job-finder" aria-current="page"
+                ><span>Jobs</span><small>Find work in Finland</small></a
+              ><a href="/dashboard.html#housing"
+                ><span>Housing Help</span><small>Open platform</small></a
+              ><a href="/dashboard.html#forum"
+                ><span>Student Forums</span><small>Open platform</small></a
+              ><a href="/dashboard.html#market"
+                ><span>Buy & Sell</span><small>Open platform</small></a
+              ><a href="/dashboard.html#activities"
+                ><span>Clubs & Activities</span><small>Open platform</small></a
+              ><a href="/dashboard.html#freecycle"
+                ><span>Freecycle</span><small>Open platform</small></a
+              ><a href="/dashboard.html#rentals"
+                ><span>Student Rentals</span><small>Open platform</small></a
+              ><a href="/dashboard.html#health"
+                ><span>Student Health</span><small>Open platform</small></a
+              >
+            </div>
+          </details>
+        </nav>
+      </div>
+      <nav class="ecosystem-nav" aria-label="Student services">
+        <a
+          href="https://unify.ghanti.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >UnifyAI</a
+        ><a class="current" href="#job-finder" aria-current="page">Jobs</a
+        ><a href="/dashboard.html#housing">Housing Help</a
+        ><a href="/dashboard.html#forum">Student Forums</a
+        ><a href="/dashboard.html#market">Buy & Sell</a
+        ><a href="/dashboard.html#activities">Clubs & Activities</a
+        ><a href="/dashboard.html#freecycle">Freecycle</a
+        ><a href="/dashboard.html#rentals">Student Rentals</a
+        ><a href="/dashboard.html#health">Student Health</a>
+      </nav>
+    </header>
+    <main id="main" class="page" tabindex="-1">
+      <section class="intro ecosystem-hero" aria-labelledby="page-title">
+        <div>
+          <span class="eyebrow">ENGLISH-FRIENDLY WORK IN FINLAND</span>
+          <h1 id="page-title">
+            Find your next job.<br /><span>Build your life in Finland.</span>
+          </h1>
+          <p>
+            Discover practical work, part-time opportunities, internships, and
+            graduate roles with English listed as a working language.
+          </p>
+          <div class="hero-actions">
+            <a class="hero-primary" href="#job-finder">Find your next job</a
+            ><button class="hero-secondary assistant-trigger" type="button">
+              Ask UnifyAI ✦</button
+            ><a class="hero-secondary" href="#explore-services"
+              >Explore student life</a
+            >
+          </div>
+        </div>
+        <aside class="hero-note">
+          <img
+            class="mini-logo"
+            src="/assets/unify-logo.jpeg"
+            alt=""
+            width="104"
+            height="42"
+          />
+          <p class="eyebrow">REAL LISTINGS. YOUR NEXT STEP.</p>
+          <h2>Explore jobs<br />in Finland.</h2>
+          <p>
+            From cleaning and hospitality to warehouse work and graduate roles.
+            Find an opportunity, check the requirements, and apply through the
+            original advert.
+          </p>
+          <span class="hero-pill">Work that supports student life</span>
+        </aside>
+      </section>
+      <div class="section-heading" id="job-finder">
+        <div>
+          <span class="eyebrow">UNIFY JOBS · AVAILABLE NOW</span>
+          <h2>Explore job opportunities.</h2>
+          <p>
+            From practical and service work to internships and graduate
+            opportunities.
+          </p>
+        </div>
+        <span class="section-chip">Finland · English listed</span>
+      </div>
+      <section class="search-panel" aria-label="Find jobs">
+        <label class="search-field"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 4 4" /></svg
+          ><span class="sr">Search jobs</span
+          ><input
+            id="search"
+            type="search"
+            placeholder="Job title, company, or keyword…"
+            autocomplete="off"
+        /></label>
+        <div class="filter-row">
+          <label class="select-field"
+            ><span>Location</span
+            ><select id="location">
+              <option value="">All locations</option>
+            </select></label
+          ><label class="select-field"
+            ><span>Work interests</span
+            ><select id="workType">
+              <option value="">All kinds of work</option>
+              <option value="practical">Practical & service work</option>
+              <option value="gig">Gig, temporary & seasonal</option>
+            </select></label
+          ><label class="select-field"
+            ><span>Sort by</span
+            ><select id="sort">
+              <option value="new">Newest discovered</option>
+              <option value="expiry">Deadline soonest</option>
+            </select></label
+          ><button id="clear" class="text-button">Clear filters</button>
+        </div>
+        <p class="search-note">
+          <span aria-hidden="true">ⓘ</span> Find jobs accepting English,
+          including roles where Finnish is an advantage rather than a
+          requirement. Check each advert before applying.
+        </p>
+      </section>
+      <div class="content-grid">
+        <section class="results" aria-label="Job opportunities">
+          <div class="view-nav" aria-label="Job views">
+            <button class="view-button active" id="all" aria-pressed="true">
+              Discover jobs</button
+            ><button class="view-button" id="saved" aria-pressed="false">
+              Saved jobs <span id="savedCount">0</span>
+            </button>
+          </div>
+          <div class="list-head">
+            <div class="filter-tabs" aria-label="Language classification">
+              <button
+                class="tab active"
+                data-filter="match"
+                aria-pressed="true"
+              >
+                All opportunities</button
+              ><button class="tab" data-filter="review" aria-pressed="false">
+                Check requirements
+              </button>
+            </div>
+            <span id="count" aria-live="polite">Loading jobs…</span>
+          </div>
+          <div id="jobs" aria-busy="true">
+            <div class="loading">
+              <span class="loading-dot"></span> Gathering your opportunities…
+            </div>
+          </div>
+          <p id="pageStatus" class="page-status" role="status"></p>
+          <nav
+            id="pagination"
+            class="pagination"
+            aria-label="Job results pages"
+            hidden
+          ></nav>
+          <p class="footnote">
+            All experience levels are welcome here. Some employers list several
+            working languages; check the original advert to confirm English is
+            sufficient for your role. Listings are provided by employers, and
+            availability can change.
+          </p>
+        </section>
+        <aside class="sidebar" aria-label="About Unify Jobs">
+          <section class="side-card">
+            <img
+              class="mini-logo"
+              src="/assets/unify-logo.jpeg"
+              alt=""
+              width="104"
+              height="42"
+            />
+            <h2>Find and save opportunities.</h2>
+            <p>
+              Browse real opportunities, save the ones you like, and apply
+              through the original employer listing.
+            </p>
+            <div class="stats">
+              <div>
+                <strong id="matches">—</strong><span>English listed</span>
+              </div>
+              <div><strong id="new">—</strong><span>Found today</span></div>
+              <div>
+                <strong id="reviewCount">—</strong
+                ><span>Check requirements</span>
+              </div>
+            </div>
+          </section>
+          <section class="side-card collection">
+            <div class="side-heading">
+              <h2>Fresh opportunities</h2>
+              <span class="source-tag">Työmarkkinatori</span>
+            </div>
+            <p id="last">Awaiting collection details</p>
+            <p id="status" role="status">Connecting to your jobs…</p>
+            <button id="refresh" class="primary-button">
+              Recent jobs <span aria-hidden="true">→</span></button
+            ><small
+              >Published jobs appear here automatically. Use Recent jobs to see
+              discoveries from the last seven days.</small
+            >
+          </section>
+          <div class="platform-note">
+            <strong>Explore the Unify services.</strong>
+            <p>Jobs, community listings, activities, and practical guidance.</p>
+            <span>Unify · Finland</span>
+          </div>
+        </aside>
+      </div>
+      <section
+        class="services-section"
+        id="explore-services"
+        aria-labelledby="services-title"
+      >
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">MORE OF STUDENT LIFE, IN ONE PLACE</span>
+            <h2 id="services-title">Jobs are just the beginning.</h2>
+            <p>
+              Explore services built around work, community, and everyday life.
+            </p>
+          </div>
+          <span class="section-chip">Your Unify ecosystem</span>
+        </div>
+        <div class="service-grid">
+          <a class="service-card" href="/dashboard.html#housing"
+            ><h3>Housing Help</h3>
+            <strong>Find your place.</strong>
+            <p>
+              Housing guidance, settling-in checklists, and help understanding
+              student accommodation.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#forum"
+            ><h3>Student Forums</h3>
+            <strong>Ask. Share. Belong.</strong>
+            <p>
+              A space for student questions, local tips, and conversations with
+              people figuring it out too.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#market"
+            ><h3>Buy & Sell</h3>
+            <strong>Pass it on.</strong>
+            <p>
+              A student marketplace for second-hand essentials, from books to
+              furniture.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#activities"
+            ><h3>Clubs & Activities</h3>
+            <strong>Join activities.</strong>
+            <p>
+              Form groups for football, badminton, gym sessions, hobbies, and
+              extracurricular activities.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#freecycle"
+            ><h3>Freecycle</h3>
+            <strong>Useful to someone new.</strong>
+            <p>
+              Give away items for free and find useful things that other
+              students no longer need.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#rentals"
+            ><h3>Student Rentals</h3>
+            <strong>Request equipment rentals.</strong>
+            <p>
+              Rent occasional-use student items such as tools, sports gear, and
+              moving equipment.
+            </p>
+            <span class="service-link">Open platform</span></a
+          ><a class="service-card" href="/dashboard.html#health"
+            ><h3>Student Health</h3>
+            <strong>Know where to start.</strong>
+            <p>
+              A place for student healthcare navigation and finding appropriate
+              support in Finland.
+            </p>
+            <span class="service-link">Open platform</span></a
+          >
+        </div>
+      </section>
+      <footer>
+        <span
+          >UNIFY <span class="footer-divider">/</span> Create your
+          account.</span
+        ><span>Independent tool · Listings from Työmarkkinatori</span>
+      </footer>
+    </main>
+    <section
+      id="assistant-panel"
+      class="assistant-panel"
+      aria-labelledby="assistant-title"
+      hidden
+    >
+      <div class="assistant-heading">
+        <div>
+          <strong id="assistant-title">UnifyAI</strong
+          ><small>Your student life assistant</small>
+        </div>
+        <a
+          href="https://unify.ghanti.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open UnifyAI in a new tab"
+          >↗</a
+        ><button id="assistant-close" type="button" aria-label="Close UnifyAI">
+          ×
+        </button>
+      </div>
+      <p class="assistant-note">
+        Chat directly with UnifyAI. If it doesn’t load,
+        <a
+          href="https://unify.ghanti.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >open it in a new tab</a
+        >.
+      </p>
+      <iframe
+        id="assistant-frame"
+        title="UnifyAI student life chat"
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    </section>
+    <button
+      id="assistant-launcher"
+      class="assistant-launcher"
+      type="button"
+      aria-expanded="false"
+      aria-controls="assistant-panel"
+    >
+      ✦ Ask UnifyAI
+    </button>
+    <script defer src="/assets/icons.js"></script>
+    <script defer src="/assets/account.js"></script>
+    <script src="/hosting-config.js"></script>
+    <script src="/assets/routes.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
