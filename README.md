@@ -1,148 +1,130 @@
 # Unify
 
-**Your student life navigator in Finland.**
+**Jobs, community services, and practical guidance for life in Finland.**
 
-Unify brings finding work and navigating everyday student life into one place. It is built around two existing interfaces: **UnifyJobs**, for discovering work, and **UnifyAI**, for asking practical questions about life in Finland. A wider set of community services is presented as previews for future development.
+Unify brings a public landing page, personal dashboard, Jobs, AI, and community platforms into one application. People can browse first and sign in when they want to post, save items, join activities, or contact a listing author.
 
-This repository preserves the browser interfaces and public workflow documentation during a planned server relocation. Live API implementations, credentials, database exports, logs, and host configuration are deliberately kept outside GitHub.
+The app uses the supplied Unify logo and a shared blue, white, and mint design. The interface is built for phones first, with wider layouts for desktop screens.
 
-## Start here
+## What you can do
 
-- [UnifyJobs](https://unifyjobs.ghanti.org/): the existing hosted jobs address.
-- [UnifyAI](https://unify.ghanti.org/): the existing hosted assistant address.
+| Service             | Implemented behavior                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs & gigs         | Search and filter the published jobs snapshot, sort deadlines, paginate, bookmark jobs in the browser, and open the original advert. Community gigs have their own posting platform.           |
+| Housing Help        | Publish housing posts, browse by city, save posts, reply publicly, and send private requests to an author.                                                                                     |
+| Student Forums      | Create discussions, write threaded replies, edit or remove your replies, upvote/downvote posts and replies, and sort by newest or top voted.                                                   |
+| Buy & Sell          | Publish second-hand listings with prices, search by city/keyword, save items, and contact authors through private requests.                                                                    |
+| Clubs & Activities  | Publish dated activities, view details, join or leave through account-backed RSVPs, and discuss the activity.                                                                                  |
+| Freecycle           | Offer items for free and contact the author. The backend enforces a zero price.                                                                                                                |
+| Student Rentals     | Publish equipment with daily prices, request dates, accept/decline/cancel requests, and exchange private messages. Accepted overlapping dates are rejected.                                    |
+| Health & essentials | Open official starting points for healthcare, benefits, registration, tax, transport, and life in Finland.                                                                                     |
+| UnifyAI             | Ask questions in chat or through supported browser voice input. The assistant can retrieve relevant active public community posts and published jobs, with source links.                       |
+| My studies          | Explore an authenticated academic preview with example schedules, classroom locations, grades, and ECTS totals. Ask study questions through chat or voice. No university account is connected. |
 
-These are the addresses configured in the exported interfaces. Availability has not been independently checked during this repository import and may change during the server move.
+Community transactions are arranged between participants. Unify does not process payments, create rental contracts, or submit job applications. It also does not verify that a community listing or employer is legitimate.
 
-## Services at a glance
+## The public site and dashboard
 
-| Service | What it helps with | Status in the current interface |
-| --- | --- | --- |
-| UnifyJobs | Discovering English-friendly work in Finland | Implemented interface; requires its live service |
-| UnifyAI | Questions about student life and practical next steps | Implemented interface; requires its live service |
-| Housing Help | Student accommodation and settling in | Planned service preview; AI guidance topic available |
-| Student Forums | Questions, experiences, and student connections | Planned service preview; AI guidance topic available |
-| Buy & Sell | Second-hand student essentials | Planned service preview; AI guidance topic available |
-| Clubs & Activities | Sports, hobbies, and extracurricular groups | Planned service preview; AI guidance topic available |
-| Freecycle | Giving away and finding useful free items | Planned service preview; AI guidance topic available |
-| Student Rentals | Borrowing or renting occasional-use equipment | Planned service preview; AI guidance topic available |
-| Student Health | Finding an appropriate healthcare service | Planned service preview; AI guidance topic available |
-| Travel & Transport | Student discounts and affordable travel | AI guidance topic |
-| Everyday integration | Practical questions about settling into Finland | AI guidance topic |
+The landing page introduces the services and connects directly to their platforms. The dashboard includes an overview, service navigation, saved community posts, your own posts, private requests, profile settings, and sign-out. Administrators configured privately can review reports and hide reported posts.
 
-A guidance topic lets someone ask the assistant about a subject. It does not mean Unify already operates a housing marketplace, forum, booking system, or healthcare service.
+Public content displays the author's chosen name. Email addresses and password hashes are not included in public post responses. Requests and their follow-up conversations are visible only to the two participants. Users can report posts or replies for review.
 
-## UnifyJobs: find your next opportunity
+Saved community posts are stored against the signed-in account. Job bookmarks remain in the current browser and are separate from saved community posts; they do not automatically sync across devices.
 
-UnifyJobs helps students explore work with English listed as a working language. The interface accommodates practical and service work, gigs, temporary and seasonal work, internships, and graduate opportunities when those listings are available.
+## Accounts
 
-### What you can do
+Email accounts use verification before login. Password recovery uses expiring, single-use links and revokes older sessions after a reset. Login, writes, and messaging have rate limits. Server-side checks enforce ownership and CSRF/origin protection.
 
-- Search titles, employers, and job descriptions by keyword.
-- Filter opportunities by location and work interests.
-- Sort by newest discovered or earliest deadline.
-- Switch to recent opportunities discovered within the last seven days.
-- Read job details and check when a listing was last checked.
-- Browse results across pages, with ten opportunities per page.
-- Save jobs with the heart button and revisit them in the saved view.
-- Open the original Työmarkkinatori advert to check requirements and apply.
-- Open UnifyAI from the jobs interface for guidance.
+Google sign-in uses a server authorization-code flow with state validation and PKCE. The button is disabled until the server has its own Google client ID and secret. Google sign-in has not been tested with production credentials in this iteration.
 
-### Understand the results
+## UnifyAI
 
-Listings distinguish English-listed roles from roles that also mention other language requirements. Read the original advert before applying: a language label is a discovery aid, not a guarantee of eligibility or suitability. Available opportunities depend on the latest successful collection.
+The welcome message and starter cards rotate across fresh visits and new conversations. Idle suggestions can refresh without making AI requests; users can pause them. Suggestions do not change while someone is typing, focusing a starter card, or reading an active conversation.
 
-Saved jobs are stored in the current browser. They do not automatically sync between devices or browsers, and clearing browser storage can remove them. A saved opportunity may remain visible after it leaves the current results.
+General AI chat uses a private server-side provider configuration. Public community data and selected job fields can provide context. The model receives no account profile, email, password, private request, or private-message records, and it has no database write access. Source links are generated from retrieved records rather than invented by the model.
 
-### A typical visit
+AI responses can be incomplete or out of date. Check important information with official sources. Voice input and speech playback depend on browser support and permissions.
 
-1. Search for a role or choose a location.
-2. Narrow the results by work interests.
-3. Open a listing and check its requirements and deadline.
-4. Save useful opportunities for later.
-5. Follow the original advert to apply through the source site.
+### Academic preview
 
-UnifyJobs helps with discovery; applications take place through the original advert.
+My studies is a preview using example academic records. Both the dashboard and study-chat replies identify it as a preview and state that no university account is connected. Academic questions use a read-only PHP provider directly, without sending those records to the general AI service.
 
-## UnifyAI: ask about student life
+A live institution connection requires an authorized API and account-linking implementation. See [academic integration](docs/academic-integration.md). The app makes no competitor-replacement or university-partnership claims.
 
-UnifyAI provides a conversational starting point for navigating studying and living in Finland. Its interface includes suggested topic buttons, conversation history within the interaction, and browser speech features where supported.
+## Run locally
 
-You can ask about:
+Requirements: Node.js 20.19+ and PHP 8.2+ with PDO SQLite, cURL, and sessions for development. Production uses PDO MySQL and a configured mail service.
 
-- **Jobs and gigs:** ways to look for English-friendly work and prepare your next steps.
-- **Housing:** student accommodation, deposits, rental agreements, and settling in.
-- **Student communities:** finding forums, meeting people, and sharing experiences.
-- **Buying, selling, and sharing:** finding second-hand essentials, free items, and equipment.
-- **Clubs and activities:** finding people for sports, hobbies, and group activities.
-- **Healthcare navigation:** finding the appropriate student or public service.
-- **Travel and transport:** affordable travel and student discount options.
-- **Everyday integration:** questions about practical tasks such as tax cards and settling into Finland.
+```text
+node scripts/build.mjs
+node scripts/package.mjs
+node scripts/dev.mjs --portal
+```
 
-For example, try “How can I find English-friendly part-time work in Finland?” or “What should I check before signing a student rental agreement?”
+Open [the local portal](http://127.0.0.1:8082/). On this workspace the ignored local PHP runtime is available. If PHP is installed elsewhere, pass its absolute path with `--php`.
 
-The assistant is available through its own page and from the UnifyJobs assistant panel. Responses depend on the separately managed live service. Check current requirements with the relevant official service before making important decisions; assistant output can be incomplete or out of date.
+The development server creates private local configuration and an account/community SQLite database under `.local/`. Verification and recovery emails go to `.local/mail/` instead of being sent externally. Do not copy this development configuration, local mail, test accounts, or databases to production.
 
-## Community services being developed
+A fresh checkout has no provider credentials or existing jobs database. Configure those privately to enable general AI chat and the published jobs feed. Account/community features and academic previews can run locally without them.
 
-The jobs page includes previews of the following services. Selecting a preview explains the idea; listings, groups, messages, and bookings for these services are not implemented in the exported interface.
+To preview the two app previews separately, use `node scripts/dev.mjs`. The single-origin portal is the recommended deployment layout because accounts, Jobs, AI, and community share one session.
 
-### Housing Help
+## Checks
 
-Housing guidance, settling-in checklists, and help understanding student accommodation. The intended focus is helping students find their footing and understand the rental process.
+```text
+node scripts/check.mjs
+node tests/integration.mjs
+php tests/sources.php
+```
 
-### Student Forums
+Set `UNIFY_TEST_PHP` if the test runtime is elsewhere. The integration suite uses a disposable database, synthetic accounts, and a private local mail inbox. It makes no external email or AI calls.
 
-A place for student questions, local tips, and conversations with others navigating similar experiences.
+The current suites cover 81 account/community/academic behaviors and seven jobs-reader/AI-context behaviors. Browser checks exercised the main local journeys, and a small live provider request verified database-grounded AI output. See [verification and its limits](docs/verification.md).
 
-### Buy & Sell
+The credential comparison in `scripts/check.mjs` expects the original private configuration sources locally. They are intentionally absent from a clean GitHub checkout. Without them the check fails rather than claiming those credentials were compared.
 
-A proposed student marketplace for second-hand essentials, including books, furniture, and everyday items.
+## Deploy on cPanel
 
-### Clubs & Activities
+Run the build and package commands locally. Upload only the generated `public` directory to the chosen document root. Configure accounts, MySQL, email, Google, and AI outside that root.
 
-A way to find or form groups for football, badminton, gym sessions, hobbies, and other extracurricular activities.
+The package includes the landing page at `/`, dashboard at `/dashboard.html`, Jobs at `/jobs/`, AI at `/ai/`, and the new credential-free PHP services at `/auth/`.
 
-### Freecycle
+Follow [the cPanel deployment guide](docs/cpanel.md). Production mail, OAuth, MySQL/MariaDB, and Apache headers require verification on the target host before launch. This repository has not been deployed to the production server.
 
-A space for passing on useful items for free and finding things other students no longer need.
+### Existing jobs collection
 
-### Student Rentals
+The new jobs reader supports the existing database structure. A private local restore was used to verify the published snapshot. The existing collector, signed import service, and scheduler remain outside the public package. Their collector/scheduler source was absent from the export and must be recovered from the old host or original project before retiring it.
 
-A proposed way to rent or borrow equipment needed occasionally, such as tools, sports gear, and moving equipment.
+The existing hosted addresses are [UnifyJobs](https://unifyjobs.ghanti.org/) and [UnifyAI](https://unify.ghanti.org/). They do not automatically receive these local repository changes.
 
-### Student Health
+## Project structure
 
-Guidance for understanding where to start when looking for student healthcare and appropriate support in Finland. No appointments or clinical services are provided by the current interface.
+| Location        | Purpose                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `assets/brand/` | Supplied Unify logo                                                                      |
+| `private/`      | Ignored legacy APIs, original configuration, hosting exports, and backups                |
+| `shared/`       | Landing, account, and dashboard sources; common styles, icons, and browser helpers       |
+| `server/`       | New credential-free PHP accounts, community, jobs-reader, AI, and academic-provider code |
+| `scripts/`      | Shared-asset build, local preview, database initialization, checks, and cPanel packaging |
+| `tests/`        | Disposable integration tests and source/retrieval tests                                  |
+| `apps/jobs/`    | Jobs frontend source                                                                     |
+| `apps/ai/`      | AI frontend source                                                                       |
+| `docs/`         | Development, design, workflow, migration, deployment, and verification notes             |
+| `.local/`       | Ignored configuration, local tools, mail, databases, and release packages                |
 
-## What this repository includes
+Edit shared sources first, then run `node scripts/build.mjs` to update the ignored local app previews. Generated previews are written to `.local/previews/` and are not committed. Do not edit them independently.
 
-| Location | Contents |
-| --- | --- |
-| `unifyjobs.ghanti.org/unifyjobs.ghanti.org/` | Jobs HTML, JavaScript, styles, and browser hosting flag |
-| `unify.ghanti.org/unify.ghanti.org/index.html` | Assistant interface and its browser interaction code |
-| `docs/workflows.md` | General overview of the two service flows |
-| `docs/migration.md` | General checklist for moving to a replacement server |
-| `docs/development.md` | Local editing, checking, committing, and publishing process |
-| `.gitignore` | Rules limiting publication to reviewed frontend assets and documentation |
+## Private files and attribution
 
-The original export directory structure is preserved to make the source files easy to match with the local copies.
+Existing live API implementations, credentials, database exports, server configuration, and logs are preserved under the ignored `private/` folder. Local tools, previews, release packages, and the reference clone remain under the ignored `.local/` folder. New backend code is published without configured secrets. Review explicit staged paths and run the checks before every push.
 
-## Running and development scope
+The visual reference was [suprimkarki5585/Unify](https://github.com/suprimkarki5585/Unify). This implementation uses the user's supplied logo and newly written code; it does not connect to that repository's database or copy its application source. See [design notes](docs/design.md).
 
-The interfaces use HTML, CSS, and browser JavaScript. They depend on separately managed backend services for live jobs and AI responses. Opening the HTML files alone is not a complete working installation, and this repository does not include a one-command backend setup.
+## More documentation
 
-Jobs collection and scheduling must be recovered and verified separately during migration. The interface's collection message does not establish that a scheduler is active. No automated deployment or collection workflow is enabled here.
-
-For development, make focused local changes, review the exact files being staged, run relevant checks, and use separate meaningful commits. API code and sensitive configuration remain local until a later explicitly reviewed iteration.
-
-## Documentation
-
+- [Development workflow](docs/development.md)
 - [Application workflows](docs/workflows.md)
 - [Server migration plan](docs/migration.md)
-- [Development and publishing](docs/development.md)
-
-## Verification of this import
-
-The jobs JavaScript, hosting flag, and assistant inline script passed JavaScript syntax checks. The selected frontend assets were checked for common credential patterns, and ignore rules were checked against private API/configuration files, logs, and the database backup.
-
-Live API calls, database restoration, scheduled collection, and end-to-end deployment were not tested as part of this frontend import.
+- [cPanel deployment](docs/cpanel.md)
+- [Academic integration](docs/academic-integration.md)
+- [Verification](docs/verification.md)

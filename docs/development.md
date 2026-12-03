@@ -9,6 +9,6 @@
 
 Keep frontend changes, backend changes, database migrations, and documentation in separate commits when each is independently meaningful. Keep tightly coupled assets together. Never force-push shared history.
 
-At this stage, only the reviewed frontend files and documentation are permitted by the root ignore rules. API implementations, private configuration, database dumps, server settings, and logs stay local. Review scope and remove credentials before allowing additional source paths in a future iteration.
+The reviewed frontend and new credential-free backend are permitted by the root ignore rules. Existing live APIs, private configuration, database dumps, server settings, and logs stay local. Shared sources are in `shared/`; run `node scripts/build.mjs` before reviewing generated copies.
 
-Do not treat syntax checks or a secret scan as functional testing. These interfaces still require their excluded backends for end-to-end verification.
+Run the integration suites as described in `docs/verification.md`. Do not treat syntax checks or a secret scan as functional testing. Google OAuth, production email delivery, MySQL/MariaDB, and cPanel headers still require target-host verification.

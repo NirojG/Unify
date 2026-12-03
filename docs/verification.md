@@ -1,0 +1,35 @@
+# Verification
+
+## Automated checks
+
+`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 81 account, community, forum, request, and academic-preview behaviors. Test dates are relative to the execution date.
+
+Coverage includes email verification, single-use recovery links, session revocation, CSRF/origin checks, account ownership, rate limits, posts, private requests and follow-up messages, saved posts, RSVPs, overlapping rental dates, moderation, threaded replies, per-account voting, reply editing/removal, nesting limits, and authenticated academic previews.
+
+Run the jobs-reader and AI retrieval checks with PHP and PDO SQLite:
+
+```text
+php tests/sources.php
+```
+
+Those seven checks cover safe job URLs, expiry filtering, quick additions, public-field selection, relevance ranking, hidden-content exclusion, and exclusion of profile/email data from AI context.
+
+`node scripts/check.mjs` checks JavaScript/PHP syntax, duplicate HTML IDs, outdated product copy, common credential patterns, and exact matches against the private credentials in the local export. It does not print those credentials. On another checkout, private comparison sources must be provided locally or the comparison check will fail rather than claim they were reviewed.
+
+Set `UNIFY_TEST_PHP` to a PHP executable when the ignored local Windows runtime is not installed. PHP needs PDO SQLite for integration checks. On Windows, the tests load the extensions from that runtime's `ext` directory.
+
+## Browser checks
+
+The local single-origin portal was exercised with a separate demonstration account: landing page to login, persistent post creation, nested forum replies, post voting, post closure, jobs navigation, restored job results, browser bookmarks, academic overview and chat, AI responses, and source links opening the correct community post. Account screens and jobs layouts were checked at phone width; the landing page and AI were also measured at a 320-pixel viewport without horizontal overflow.
+
+The rotating AI welcome and starter cards were checked manually and across the full automatic refresh interval. Pause/resume controls were checked through the interface. Actual microphone recording was not exercised; browser speech support remains device-dependent.
+
+## Live AI check
+
+A small request using the existing privately stored provider credential returned a response grounded in clearly labelled local demonstration content with a community source link. No provider key was published. Academic-preview responses are checked without external AI calls.
+
+## Limits
+
+Live Google sign-in is not verified without the application's OAuth client configuration. Local verification emails go to a private test inbox, so production mail delivery remains a staging check. Automated integration tests use SQLite; target-host MySQL/MariaDB and Apache/cPanel configuration still require staging verification. Browser speech support and microphone permissions vary by browser and device.
+
+The academic integration is an example-data preview, not a live university connection. The existing jobs collector and scheduler were absent from the export and need separate recovery. No production deployment or domain change has been performed.
