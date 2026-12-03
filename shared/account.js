@@ -59,3 +59,11 @@ document.querySelectorAll("[data-account-link]").forEach(async (link) => {
     /* Guest navigation remains usable when accounts are offline. */
   }
 });
+document.querySelectorAll("[data-signout]").forEach(async (button) => {
+  try { const data = await UnifyAccount.session(); button.hidden = !data.user; } catch { button.hidden = true; }
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try { await UnifyAccount.request("logout"); location.assign("/auth.html"); }
+    catch { button.disabled = false; button.textContent = "Try sign out again"; }
+  });
+});

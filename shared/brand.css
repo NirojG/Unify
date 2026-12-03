@@ -184,3 +184,6 @@ button:disabled {
     padding: 9px 12px;
   }
 }
+.header-signout { border: 1px solid var(--line); background: white; color: var(--muted); border-radius: 10px; padding: 10px 12px; min-height: 44px; font: inherit; font-size: .8125rem; cursor: pointer; white-space: nowrap; }
+.header-signout:hover { background: var(--canvas); color: var(--blue); }
+.header-signout:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }

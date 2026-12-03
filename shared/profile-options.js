@@ -1,6 +1,8 @@
 "use strict";
 // Reviewed 2026-12-03. See docs/profile-options.md for sources and updates.
 // Municipality names adapted from Statistics Finland, Municipalities 2026, CC BY 4.0.
+// Source: https://stat.fi/en/luokitukset/kunta/kunta_1_20260101
+// Licence: https://creativecommons.org/licenses/by/4.0/ (translations combined; metadata removed).
 window.UnifyProfileOptions = {
   "universities": [
     {

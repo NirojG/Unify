@@ -451,8 +451,6 @@
 .picker-option + .picker-option { border-top: 1px solid var(--line); }
 .picker-option:hover, .picker-option[aria-selected="true"] { background: #e8f2fd; color: var(--blue); }
 .profile-card .picker-option small { font-size: .8125rem; }
-.profile-card .profile-source { margin: 0; font-size: .75rem; line-height: 1.6; color: var(--muted); }
-.profile-source a { color: inherit; text-underline-offset: 3px; }
 .request-list {
   display: grid;
   gap: 16px;
@@ -858,4 +856,12 @@ body:has(dialog[open]) {
   .study-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+.dash-account { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .dash-header { padding: 10px 14px; gap: 8px; }
+  .dash-header .unify-logo { width: 96px; }
+  .dash-header .brand-label { display: none; }
+  .dash-account { gap: 6px; justify-content: flex-end; }
+  .dash-account .account-link, .dash-account .header-signout { font-size: .75rem; padding: 8px; }
 }
