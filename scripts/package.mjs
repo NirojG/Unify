@@ -52,6 +52,7 @@ for (const name of [
   "jobs.php",
   "academics.php",
   "chat.php",
+  "social.php",
 ])
   await copyFile(
     path.join(root, "server", name),

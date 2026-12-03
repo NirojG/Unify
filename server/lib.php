@@ -224,6 +224,7 @@ function unify_dispatch(): never {
         }
         if($action==='chat'&&function_exists('unify_assistant'))unify_json(function_exists('unify_chat')?unify_chat($body):unify_assistant($body));
         if(function_exists('unify_chat_dispatch'))unify_chat_dispatch($action,$body);
+        if(function_exists('unify_social_dispatch'))unify_social_dispatch($action,$body);
         if(function_exists('unify_community_dispatch'))unify_community_dispatch($action,$body);
         unify_fail(404,'Unknown action.');
     }catch(UnifyError $e){unify_json(['error'=>$e->getMessage()],$e->status);}

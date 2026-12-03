@@ -110,3 +110,57 @@ CREATE TABLE IF NOT EXISTS unify_ai_messages (
  created_at BIGINT NOT NULL,
  PRIMARY KEY(thread_id,sequence_no)
 );
+
+CREATE TABLE IF NOT EXISTS unify_conversations (
+ id VARCHAR(32) PRIMARY KEY,
+ kind VARCHAR(16) NOT NULL,
+ pair_key VARCHAR(80) NOT NULL UNIQUE,
+ post_id VARCHAR(32) NOT NULL DEFAULT '',
+ requester_id VARCHAR(32) NOT NULL,
+ recipient_id VARCHAR(32) NOT NULL DEFAULT '',
+ state VARCHAR(16) NOT NULL DEFAULT 'pending',
+ created_at BIGINT NOT NULL,
+ updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_social_messages (
+ id VARCHAR(32) PRIMARY KEY,
+ thread_id VARCHAR(32) NOT NULL,
+ sequence_no INTEGER NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ body TEXT NOT NULL,
+ created_at BIGINT NOT NULL,
+ UNIQUE(thread_id,sequence_no)
+);
+CREATE TABLE IF NOT EXISTS unify_social_reads (
+ thread_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ last_sequence INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(thread_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS unify_blocks (
+ user_id VARCHAR(32) NOT NULL,
+ blocked_id VARCHAR(32) NOT NULL,
+ created_at BIGINT NOT NULL,
+ PRIMARY KEY(user_id,blocked_id)
+);
+CREATE TABLE IF NOT EXISTS unify_notifications (
+ id VARCHAR(32) PRIMARY KEY,
+ user_id VARCHAR(32) NOT NULL,
+ actor_id VARCHAR(32) NOT NULL,
+ event_key VARCHAR(100) NOT NULL,
+ kind VARCHAR(32) NOT NULL,
+ target_id VARCHAR(32) NOT NULL,
+ title VARCHAR(160) NOT NULL,
+ created_at BIGINT NOT NULL,
+ read_at BIGINT NOT NULL DEFAULT 0,
+ UNIQUE(user_id,event_key)
+);
+CREATE TABLE IF NOT EXISTS unify_message_reports (
+ id VARCHAR(32) PRIMARY KEY,
+ reporter_id VARCHAR(32) NOT NULL,
+ message_id VARCHAR(32) NOT NULL,
+ reason VARCHAR(500) NOT NULL,
+ created_at BIGINT NOT NULL,
+ resolved_at BIGINT NOT NULL DEFAULT 0,
+ UNIQUE(reporter_id,message_id)
+);

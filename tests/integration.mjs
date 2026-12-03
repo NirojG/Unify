@@ -1,3 +1,4 @@
+import { testSocial } from "./social.mjs";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile, readFile, readdir } from "node:fs/promises";
 import { spawn, spawnSync } from "node:child_process";
@@ -541,6 +542,7 @@ try {
   check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
   check((await owner.call("chat", {message:"Help me understand this job listing. Advert excerpt: Full-time work with a regular daytime shift schedule."})).status === 503, "Job schedules use the general AI route instead of academic previews");
   check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
+  await testSocial({owner,visitor,third,guest,check});
   const gradeReply = await owner.call("chat", {
     message: "Show my grades",
     history: [],

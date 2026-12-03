@@ -12,6 +12,9 @@ foreach($commentColumns as$column=>$definition){
  if(!$exists)$db->exec("ALTER TABLE unify_comments ADD COLUMN $column $definition");
 }
 $indexes=[
+ 'unify_notifications_owner'=>['unify_notifications','user_id,read_at,created_at'],
+ 'unify_conversations_sender'=>['unify_conversations','requester_id,updated_at'],
+ 'unify_conversations_recipient'=>['unify_conversations','recipient_id,updated_at'],
  'unify_posts_feed'=>['unify_posts','state,kind,created_at'],
  'unify_posts_owner'=>['unify_posts','owner_id,created_at'],
  'unify_comments_post'=>['unify_comments','post_id,created_at'],
