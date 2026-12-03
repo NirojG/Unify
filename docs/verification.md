@@ -30,7 +30,7 @@ A small request using the existing privately stored provider credential returned
 
 ## Limits
 
-Live Google sign-in is not verified without the application's OAuth client configuration. Local verification emails go to a private test inbox, so production mail delivery remains a staging check. Automated integration tests use SQLite; target-host MySQL/MariaDB and Apache/cPanel configuration still require staging verification. Browser speech support and microphone permissions vary by browser and device.
+Google sign-in was verified on the live host with one account, as described below; this does not establish public availability for other accounts. Local verification emails go to a private test inbox, so production mail delivery remains a staging check. Automated integration tests use SQLite; broader target-host MySQL/MariaDB and Apache/cPanel behavior still requires live verification. Browser speech support and microphone permissions vary by browser and device.
 
 The academic integration is an example-data preview, not a live university connection.
 
@@ -43,5 +43,8 @@ The academic integration is an example-data preview, not a live university conne
 - Migrated private configuration outside the website root and restricted the configured PHP files to owner-only access.
 - Checked the signed import endpoint: GET rejected with 405, a valid signed non-publishing probe reached validation with 422, and reuse of its nonce was rejected with 409. No job snapshot was replaced by these probes.
 - Recovered the private collector, passed 49 offline tests, and checked the migrated workflow YAML, endpoint settings, permissions, and unchanged six-hour schedule.
+- Configured the Google web client with the live callback, storing credentials only in ignored local configuration and the server's private configuration outside the website root. Confirmed the uploaded file has owner-only `0600` permissions.
+- Verified the live Google account chooser and consent screen request only `openid email profile`. After the owner approved consent, the Team Unify account reached the dashboard and account profile; its signed-in session survived a page reload.
+- Confirmed Google still lists the app as Testing and disables publishing until branding configuration is completed. Homepage and privacy-policy links are currently empty. Public Google sign-in release and testing with a separate account remain pending.
 
-Still to verify: an Actions run publishing to the relocated host, real email delivery and recovery, Google OAuth, and authenticated community operations with separate live accounts. Local integration tests do not establish that these production paths have passed.
+Still to verify: an Actions run publishing to the relocated host, real email delivery and recovery, public Google sign-in with a separate account, and authenticated community operations with separate live accounts. Local integration tests do not establish that these production paths have passed.

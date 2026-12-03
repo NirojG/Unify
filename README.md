@@ -35,7 +35,7 @@ Saved community posts are stored against the signed-in account. Job bookmarks re
 
 Email accounts use verification before login. Password recovery uses expiring, single-use links and revokes older sessions after a reset. Login, writes, and messaging have rate limits. Server-side checks enforce ownership and CSRF/origin protection.
 
-Google sign-in uses a server authorization-code flow with state validation and PKCE. The button is disabled until the server has its own Google client ID and secret. Google sign-in has not been tested with production credentials in this iteration.
+Google sign-in uses a server authorization-code flow with state validation and PKCE. The button is disabled until the server has its own Google client ID and secret. Live sign-in, profile creation, and session persistence were verified with the Team Unify account on 3 December 2026. Google still lists the app as Testing; public release remains pending.
 
 ## UnifyAI
 
@@ -89,7 +89,7 @@ Run the build and package commands locally. Upload only the generated `public` d
 
 The package includes the landing page at `/`, dashboard at `/dashboard.html`, Jobs at `/jobs/`, AI at `/ai/`, and the new credential-free PHP services at `/auth/`.
 
-Follow [the cPanel deployment guide](docs/cpanel.md). The application is deployed at [Unify](https://unify.nirojgautam.com.np/). MariaDB community reads, the restored jobs feed, and AI retrieval have been checked on the host. Production email delivery, Google sign-in, and authenticated community actions still need live verification. See [verification notes](docs/verification.md) for the limits of these checks.
+Follow [the cPanel deployment guide](docs/cpanel.md). The application is deployed at [Unify](https://unify.nirojgautam.com.np/). MariaDB community reads, the restored jobs feed, AI retrieval, and Google sign-in with one account have been checked on the host. Production email delivery and authenticated community actions still need live verification. Google public release also remains pending. See [verification notes](docs/verification.md) for the limits of these checks.
 
 ### Existing jobs collection
 
