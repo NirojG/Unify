@@ -70,6 +70,7 @@ function renderHistory() {
   const hint = !historyOwner ? "Sign in to save and revisit your chats." : savedThreads.length ? "Saved to your account." : "Your conversations will appear here.";
   el("historyHint").textContent = hint; el("historyDialogHint").textContent = hint;
   el("historySignIn").hidden = !!historyOwner;
+  el("chatMemory").textContent = historyOwner ? "Saved to your account · reopen anytime in History." : "Sign in to save your chats across visits.";
 }
 async function refreshHistory(append = false) {
   if (!historyOwner) { renderHistory(); return; }
@@ -432,8 +433,8 @@ async function send(text) {
       error.name === "AbortError"
         ? "That took longer than expected. Please try again."
         : error.status === 401
-          ? "Sign in to ask about your study overview. Open My studies from your dashboard to get started."
-          : "UnifyAI is temporarily unavailable. Please try again shortly.",
+          ? "Please sign in again to continue your saved conversation."
+          : error.status ? error.message : "UnifyAI is temporarily unavailable. Please try again shortly.",
     );
     status.textContent =
       "The reply could not be confirmed. Reopen this chat from History before retrying.";

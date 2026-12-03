@@ -583,3 +583,4 @@ body {
 .ai-header nav { flex-wrap: wrap; }
 @media (max-width: 600px) { .ai-header { gap: 6px; padding: 10px 14px; } .ai-header nav { gap: 4px; } .ai-header .header-signout, .ai-header .new-chat, .ai-header .account-link { padding: 8px; font-size: .75rem; } .ai-header .jobs-link, .ai-header .brand-label { display: none; } .ai-header .unify-logo { width: 80px; } }
 @media (min-width: 1000px) { .ai-sidebar { overflow-y: auto; } }
+.chat-memory { margin: 8px 0 0; text-align: center; font-size: .75rem; color: var(--mint-ink); line-height: 1.5; }
