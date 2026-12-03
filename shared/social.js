@@ -7,7 +7,13 @@
     if (className) element.className = className;
     return element;
   };
-  const request = (action, body = {}) => UnifyAccount.request(action, body);
+  const request = async (action, body = {}) => {
+    try { return await UnifyAccount.request(action, body); }
+    catch (error) {
+      if ([401,403].includes(error.status)) await checkAccount().catch(()=>{});
+      throw error;
+    }
+  };
   const date = value => new Date(Number(value) * 1000).toLocaleString("en-GB", {timeZone:"Europe/Helsinki",dateStyle:"medium",timeStyle:"short"});
   let user = null, openListing, current = null, messages = [], inbox = [], listings = [], alerts = [];
   const drafts = new Map();
@@ -109,6 +115,7 @@
       const back=button("Inbox",()=>{
         if(current&&$("socialMessageText"))drafts.set(current.id,$("socialMessageText").value);
         version++;current=null;messages=[];document.body.classList.remove("inbox-conversation-open");
+        area.replaceChildren(node("h2","Choose a conversation."),node("p","Your in-page drafts are kept while you switch conversations.","form-hint"));renderInbox();
         $("refreshInbox").focus({preventScroll:true});$("socialSection").scrollIntoView({block:"start",behavior:"instant"});
       },"inbox-back");back.setAttribute("aria-label","Back to Inbox");area.append(back);
       const heading=node("div",undefined,"social-thread-heading");heading.append(node("h2",undefined));heading.firstChild.id="socialThreadTitle";
@@ -229,11 +236,25 @@
       list.append(item);
     }
   }
+  async function checkAccount() {
+    const data=await UnifyAccount.session();
+    if((data.user?.id||"")!==(user?.id||"")) {
+      version++;current=null;messages=[];inbox=[];listings=[];alerts=[];drafts.clear();user=null;
+      for(const id of ["socialConversation","inboxList","inboxListings","notificationList","peopleResults","blockedList"])$(id).replaceChildren();
+      for(const id of ["connectDialog","blockedDialog","messageReportDialog"])if($(id).open)$(id).close();
+      $("connectMessage").value="";$("messageReportReason").value="";
+      document.body.classList.remove("inbox-conversation-open");location.reload();return false;
+    }
+    return true;
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&user)checkAccount().catch(()=>{});
+  });
   let ticks=0, polling=false;
   setInterval(async()=>{
     if(!user||document.hidden||polling)return;polling=true;
     try{
-      if(++ticks%3===0){await refreshNotifications();if(!$("socialSection").hidden)await loadInbox();}
+      if(++ticks%3===0){if(!await checkAccount())return;await refreshNotifications();if(!$("socialSection").hidden)await loadInbox();}
       if(current&&!$("socialSection").hidden&&!loading&&!sending){
         const id=current.id,ticket=version;
         const data=await request("social-thread",{id,after:messages.at(-1)?.sequence_no||0});
