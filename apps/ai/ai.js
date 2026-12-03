@@ -162,6 +162,7 @@ function scheduleIdeas() {
       history.length ||
       el("welcome").hidden ||
       input.value.trim() ||
+      document.activeElement === input ||
       el("welcome").contains(document.activeElement) ||
       [...el("welcome").querySelectorAll("[data-prompt]")].some((card) =>
         card.matches(":hover"),
@@ -261,12 +262,10 @@ async function send(text) {
       {
         message: text,
         current_module: moduleName,
-        history: history
-          .slice(-6)
-          .map((item) => ({
-            ...item,
-            text: [...item.text].slice(0, 1000).join(""),
-          })),
+        history: history.slice(-6).map((item) => ({
+          ...item,
+          text: [...item.text].slice(0, 1000).join(""),
+        })),
       },
       controller.signal,
     );

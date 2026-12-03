@@ -500,3 +500,21 @@ body {
 .welcome-copy {
   min-height: 3.6em;
 }
+@media (max-width: 380px) {
+  .ai-header {
+    gap: 6px;
+    padding: 10px;
+  }
+  .ai-header .brand-label {
+    display: none;
+  }
+  .ai-header .unify-logo {
+    width: 90px;
+  }
+  .ai-header nav {
+    gap: 6px;
+  }
+  .ai-header .new-chat {
+    white-space: nowrap;
+  }
+}

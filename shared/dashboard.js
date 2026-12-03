@@ -193,7 +193,7 @@ function updateAccount() {
     $("greeting").replaceChildren(
       node("span", `Welcome, ${user.name.split(" ")[0]}.`),
       document.createElement("br"),
-      document.createTextNode("Your account"),
+      document.createTextNode("Your dashboard"),
     );
   }
 }
