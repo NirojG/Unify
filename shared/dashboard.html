@@ -15,9 +15,11 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/assets/brand.css" />
-    <link rel="stylesheet" href="/assets/dashboard.css" />
+    <link rel="stylesheet" href="/assets/dashboard.css?v=20261203-profile" />
     <script defer src="/assets/icons.js"></script>
     <script defer src="/assets/account.js"></script>
+    <script defer src="/assets/profile-options.js?v=20261203"></script>
+    <script defer src="/assets/profile-picker.js?v=20261203"></script>
     <script defer src="/assets/dashboard.js"></script>
     <script defer src="/assets/routes.js"></script>
   </head>
@@ -340,21 +342,31 @@
                 >Your email is private. Email changes are not supported in this
                 iteration.</small
               ></label
-            ><label
-              >University <span class="optional">Optional</span
-              ><input
+            >
+            <div class="profile-field">
+              <label for="profileUniversity">University <span class="optional">Optional</span></label>
+              <input
                 name="university"
                 id="profileUniversity"
                 maxlength="120"
-                autocomplete="organization" /></label
-            ><label
-              >City <span class="optional">Optional</span
-              ><input
+                placeholder="Search university or abbreviation"
+                aria-describedby="universityHint"
+                autocomplete="organization" />
+              <small id="universityHint">Choose your institution or enter another one.</small>
+            </div>
+            <div class="profile-field">
+              <label for="profileCity">City <span class="optional">Optional</span></label>
+              <input
                 name="city"
                 id="profileCity"
                 maxlength="80"
-                autocomplete="address-level2" /></label
-            ><button class="account-link" type="submit">Save profile</button
+                placeholder="Search city or municipality"
+                aria-describedby="cityHint"
+                autocomplete="address-level2" />
+              <small id="cityHint">Search in English, Finnish, or Swedish, or enter another location.</small>
+            </div>
+            <p class="profile-source">Municipality names: <a href="https://stat.fi/en/luokitukset/kunta/kunta_1_20260101" target="_blank" rel="noopener noreferrer">Statistics Finland, 2026</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+            <button class="account-link" type="submit">Save profile</button
             ><button class="secondary-button" id="logout" type="button">
               Sign out</button
             ><a href="/auth.html" id="passwordResetLink">Reset your password</a>
