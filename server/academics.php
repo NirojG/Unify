@@ -23,7 +23,14 @@ function unify_studies(string $userId): array {
     return (new UnifyAcademicPreview())->overview($userId);
 }
 function unify_study_question(string $question): bool {
-    return (bool)preg_match('/\b(grades?|gpa|timetable|schedule|classroom|credits|transcript|my studies|my classes|next class|course results|exam results)\b/i',$question);
+    // Employment adverts often contain "schedule", "grades", or "credits".
+    // Those words alone must not turn a job explanation into personal study data.
+    $employment=(bool)preg_match('/\b(jobs?|advert|employer|interview|work|working|shifts?|salary)\b/i',$question);
+    $personalStudy=(bool)preg_match('/\b(my grades?|my credits|my studies|my classes|next class|course results|exam results)\b/i',$question);
+    if($employment&&!$personalStudy)return false;
+    if(preg_match('/\b(grades?|gpa|timetable|classroom|credits|transcript|my studies|my classes|next class|course results|exam results)\b/i',$question))return true;
+    return (bool)preg_match('/\b(schedule)\b/i',$question)&&
+        (bool)preg_match('/\b(my|study|studies|university|academic|classes|lectures?|courses?)\b/i',$question);
 }
 function unify_study_reply(string $question, array $user): array {
     $data=unify_studies($user['id']);$reply=$data['notice']."\n\n";

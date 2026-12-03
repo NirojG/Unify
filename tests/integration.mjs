@@ -539,6 +539,8 @@ try {
   const activeDeletionPost = (await owner.call("post-create", {kind:"forum", title:"Remove active discussion", body:"Temporary discussion", city:"", price_cents:0})).data.id;
   check((await owner.call("post-delete", {id:activeDeletionPost})).status === 200, "Owner can delete an active forum post");
   check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
+  check((await owner.call("chat", {message:"Help me understand this job listing. Advert excerpt: Full-time work with a regular daytime shift schedule."})).status === 503, "Job schedules use the general AI route instead of academic previews");
+  check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
   const gradeReply = await owner.call("chat", {
     message: "Show my grades",
     history: [],
