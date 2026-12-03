@@ -11,10 +11,12 @@ The app uses the supplied Unify logo and a shared blue, white, and mint design. 
 | Service             | Implemented behavior                                                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Jobs & gigs         | Search and filter the published jobs snapshot, sort deadlines, paginate, bookmark jobs in the browser, and open the original advert. Community gigs have their own posting platform.           |
+| Inbox & connections | Send message requests, accept or decline, exchange private messages, manage blocks, and report a specific message. Existing listing conversations are also accessible from Inbox. |
+| Notifications | Follow new replies, likes/upvotes, messages, activity joins, and listing-request updates. Read alerts individually or mark all read. |
 | Housing Help        | Publish housing posts, browse by city, save posts, reply publicly, and send private requests to an author.                                                                                     |
 | Student Forums      | Create discussions, write threaded replies, edit or remove your replies, upvote/downvote posts and replies, and sort by newest or top voted.                                                   |
 | Buy & Sell          | Publish second-hand listings with prices, search by city/keyword, save items, and contact authors through private requests.                                                                    |
-| Clubs & Activities  | Publish dated activities, view details, join or leave through account-backed RSVPs, and discuss the activity.                                                                                  |
+| Clubs & Activities  | Publish dated activities, view details, join or leave through account-backed RSVPs, and use member-only activity group chats.                                                                                  |
 | Freecycle           | Offer items for free and contact the author. The backend enforces a zero price.                                                                                                                |
 | Student Rentals     | Publish equipment with daily prices, request dates, accept/decline/cancel requests, and exchange private messages. Accepted overlapping dates are rejected.                                    |
 | Health & essentials | Open official starting points for healthcare, benefits, registration, tax, transport, and life in Finland.                                                                                     |
@@ -38,6 +40,14 @@ Email accounts use verification before login. Password recovery uses expiring, s
 Google sign-in uses a server authorization-code flow with state validation and PKCE. The button is disabled until the server has its own Google client ID and secret. Live sign-in, profile creation, and session persistence were verified with the Team Unify account on 3 December 2026. Google still lists the app as Testing; public release remains pending.
 
 Signed-in UnifyAI conversations are saved to the owner's account and can be reopened from History on another visit. Guests can chat without saving. See [chat history setup and privacy boundaries](docs/chat-history.md) before upgrading an existing deployment.
+
+## Inbox and community updates
+
+Message a post author or find a public community contributor by name. An introduction requires the recipient's acceptance before ongoing chat. Activity hosts and people who have joined share a group conversation, with access revoked on leaving. Inbox also opens existing listing-request conversations. Non-forum posts support likes; forums retain upvotes/downvotes. Post authors can edit or delete from their cards, with a confirmation before deletion.
+
+The mobile Inbox switches between list and chat views, keeps in-page drafts while switching, and leaves room for the composer. Notifications update in the application while it is open; they are not push notifications or email alerts. Private messages are stored on the server and are excluded from AI context. Blocking and selected-message reporting are available.
+
+See [Inbox, notification behavior and database migration](docs/inbox-notifications.md) for deployment, permissions, limits, retention boundaries and test coverage. Import the additive social migration before deploying this backend on an existing cPanel database.
 
 ## UnifyAI
 
