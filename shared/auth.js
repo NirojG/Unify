@@ -1,7 +1,7 @@
 'use strict';
 // account.js is loaded first by the build; the API keeps credentials in HttpOnly cookies.
 const $=id=>document.getElementById(id);let mode='login',busy=false,ready=false,linkToken='';
-const descriptions={login:['Good to see you.','Sign in and make yourself at home.','Sign in'],register:['Your next chapter starts here.','One account. More ways to connect.','Create account'],forgot:['Let’s get you back in.','We’ll email you a link to reset your password.','Send reset link'],resend:['Check your inbox.','Request a fresh email verification link.','Send verification link'],verify:['One last step.','Confirm your email to activate your account.','Verify email'],reset:['A fresh start.','Choose a new, unique password for your account.','Update password']};
+const descriptions={login:['Sign in to Unify.','Access your account and community activity.','Sign in'],register:['Create your account.','Use your email to create a Unify account.','Create account'],forgot:['Reset your password.','We’ll email you a link to reset your password.','Send reset link'],resend:['Check your inbox.','Request a fresh email verification link.','Send verification link'],verify:['Verify your email.','Confirm your email to activate your account.','Verify email'],reset:['Reset your password.','Choose a new, unique password for your account.','Update password']};
 function notice(text,type=''){const node=$('authStatus');node.textContent=text;node.className='auth-status '+type;}
 function render(next){mode=next;const [title,subtitle,label]=descriptions[mode];$('authTitle').textContent=title;$('authSubtitle').textContent=subtitle;$('submitAuth').textContent=label;
  $('nameField').hidden=mode!=='register';$('name').required=mode==='register';

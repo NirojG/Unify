@@ -4,6 +4,39 @@ const input=el('message'),messages=el('messages'),status=el('chatStatus');
 let history=[],moduleName='general',busy=false,controller=null,voiceInteraction=false;
 const recognitionClass=window.SpeechRecognition||window.webkitSpeechRecognition;
 const recognition=recognitionClass?new recognitionClass():null;
+const welcomeMessages=[
+ ['Questions about life in Finland?','Ask about work, housing, transport, or community services.'],
+ ['What are you looking for today?','Search for opportunities, find a service, or ask a practical question.'],
+ ['Need help finding work?','Ask about job searches, application requirements, or community gigs.'],
+ ['Looking for a place to live?','Start with housing questions, rental basics, or public community posts.'],
+ ['Explore your community.','Ask about activities, student discussions, or ways to get involved.'],
+ ['Have a practical question?','Get a starting point for transport, tax cards, or healthcare navigation.'],
+ ['Find something useful.','Ask about second-hand items, free listings, or equipment rentals.'],
+ ['Plan your next step.','Describe what you need and I’ll help you find a starting point.'],
+ ['What would you like to understand?','Ask about a service or find relevant public Unify posts.'],
+ ['Start with your question.','I can help with work, community services, and everyday tasks in Finland.'],
+ ['Explore your study tools.','Ask about an example schedule, classroom, or course result in the academic preview.']
+];
+const starterPrompts=[
+ ['studies','My next class','Example schedules and classrooms','What is my next class?'],
+ ['studies','Course results','Academic preview','Show my grades'],
+ ['jobs','Find work','English-friendly opportunities','How can I find English-friendly student jobs in Finland?'],
+ ['housing','Explore housing','Rooms, rentals, and settling in','What should I check before renting student housing in Finland?'],
+ ['forum','Ask the community','Questions and discussions','Are there study groups or community discussions in Helsinki?'],
+ ['activities','Find an activity','Sports, hobbies, and meetups','How can I find activities and meet other students in Finland?'],
+ ['market','Browse second-hand','Books, furniture, and essentials','What should I check when buying second-hand furniture?'],
+ ['freecycle','Find free items','Give away or reuse something','Are there free items shared by the Unify community?'],
+ ['rentals','Borrow equipment','Rentals for the days you need','How do I request equipment through Unify Rentals?'],
+ ['health','Find a service','Healthcare and practical resources','Where can I find official student healthcare information?']
+];
+function rotateWelcome(){
+ let previous=-1;try{previous=Number(sessionStorage.getItem('unify-ai-welcome')??-1);}catch{}
+ let index=crypto.getRandomValues(new Uint32Array(1))[0]%welcomeMessages.length;if(index===previous)index=(index+1)%welcomeMessages.length;
+ try{sessionStorage.setItem('unify-ai-welcome',String(index));}catch{}
+ const heading=el('welcome').querySelector('h1'),intro=el('welcome').querySelector('.welcome-copy');heading.textContent=welcomeMessages[index][0];intro.textContent=welcomeMessages[index][1];
+ el('welcome').querySelectorAll('[data-prompt]').forEach((button,i)=>{const [icon,title,description,prompt]=starterPrompts[(index+i)%starterPrompts.length];button.dataset.prompt=prompt;button.querySelector('strong').textContent=title;button.querySelector('small').textContent=description;const symbol=button.querySelector('span');symbol.replaceChildren(UnifyIcons.create(icon));});
+}
+rotateWelcome();
 function scrollToLatest(){el('conversation').scrollTo({top:el('conversation').scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 function addMessage(role,text,actions=[]){
  const article=document.createElement('article');article.className=`message ${role}`;
@@ -25,21 +58,22 @@ async function send(text){
  el('welcome').hidden=true;addMessage('user',text);input.value='';input.style.height='auto';setBusy(true);status.textContent='UnifyAI is thinking…';
  const pending=addMessage('pending','Thinking through your next step…');controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
  try{
-  const response=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,current_module:moduleName,history:history.slice(-6)}),signal:controller.signal});
-  if(!response.ok)throw Error('service');const data=await response.json();
+  const data=await UnifyAccount.request('chat',{message:text,current_module:moduleName,history:history.slice(-6).map(item=>({...item,text:[...item.text].slice(0,1000).join('')}))},controller.signal);
   if(typeof data.reply!=='string'||!data.reply.trim()||data.reply.length>30000)throw Error('format');
-  pending.remove();addMessage('assistant',data.reply,data.suggested_actions);history.push({sender:'user',text},{sender:'assistant',text:data.reply});history=history.slice(-6);
+  pending.remove();const reply=addMessage('assistant',data.reply,data.suggested_actions);
+  if(Array.isArray(data.sources)&&data.sources.length){const sources=document.createElement('div');sources.className='source-links';const label=document.createElement('strong');label.textContent='Related Unify sources';sources.append(label);for(const source of data.sources.slice(0,6)){if(typeof source.url!=='string'||!(/^\/dashboard\.html#(?:post=[a-f0-9]{32}|studies)$/.test(source.url)||/^https:\/\/tyomarkkinatori\.fi\/en\/personal-customers\/vacancies\/[a-f0-9-]{36}(?:\/en)?$/.test(source.url))||typeof source.title!=='string')continue;const a=document.createElement('a');a.href=source.url;a.textContent=source.title;sources.append(a);}reply.querySelector('.message-content').append(sources);}
+  history.push({sender:'user',text},{sender:'assistant',text:data.reply});history=history.slice(-6);
   if(typeof data.category==='string')moduleName=data.category;
   if(voiceInteraction&&window.speechSynthesis){const speech=new SpeechSynthesisUtterance(data.reply);speech.lang='en-GB';window.speechSynthesis.speak(speech);}
   status.textContent='';
- }catch(error){pending.remove();addMessage('error',error.name==='AbortError'?'That took longer than expected. Please try again.':'UnifyAI is temporarily unavailable. Please try again shortly.');status.textContent='Your message was not added to the conversation history.';input.value=text;}
+ }catch(error){pending.remove();addMessage('error',error.name==='AbortError'?'That took longer than expected. Please try again.':error.status===401?'Sign in to ask about your study overview. Open My studies from your dashboard to get started.':'UnifyAI is temporarily unavailable. Please try again shortly.');status.textContent='Your message was not added to the conversation history.';input.value=text;}
  finally{clearTimeout(timeout);controller=null;setBusy(false);voiceInteraction=false;input.focus();}
 }
 el('chatForm').addEventListener('submit',event=>{event.preventDefault();voiceInteraction=false;send(input.value);});
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>{voiceInteraction=false;send(button.dataset.prompt);}));
 input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,160)+'px';});
 input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();voiceInteraction=false;send(input.value);}});
-el('newChat').onclick=()=>{if(busy)return;history=[];moduleName='general';messages.replaceChildren();el('welcome').hidden=false;status.textContent='New conversation started.';input.value='';input.style.height='auto';window.speechSynthesis?.cancel();input.focus();};
+el('newChat').onclick=()=>{if(busy)return;history=[];moduleName='general';messages.replaceChildren();el('welcome').hidden=false;rotateWelcome();status.textContent='New conversation started.';input.value='';input.style.height='auto';window.speechSynthesis?.cancel();input.focus();};
 if(recognition){
  recognition.lang='en-GB';recognition.continuous=false;recognition.interimResults=false;el('voice').hidden=false;
  el('voice').onclick=()=>{if(busy)return;if(el('voice').getAttribute('aria-pressed')==='true'){recognition.stop();return;}window.speechSynthesis?.cancel();try{recognition.start();}catch{status.textContent='Voice input could not start. You can type your question instead.';}};
@@ -48,3 +82,5 @@ if(recognition){
  recognition.onerror=()=>{el('voice').setAttribute('aria-pressed','false');status.textContent='Voice input is unavailable. You can type your question instead.';};
  recognition.onresult=event=>{voiceInteraction=true;send(event.results[0][0].transcript);};
 }
+const starter=new URLSearchParams(location.search).get('prompt');if(starter&&starter.length<=4000)input.value=starter;
+window.addEventListener('message',event=>{const parentOrigin=new URL(window.UNIFY_LINKS?.jobs||'https://unifyjobs.ghanti.org/').origin;if(event.source!==parent||![location.origin,parentOrigin].includes(event.origin)||event.data?.type!=='unify:opened')return;if(!busy&&!history.length)rotateWelcome();});
