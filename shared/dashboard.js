@@ -92,6 +92,7 @@ let replyParent = "",
   editingComment = "",
   threadComments = [],
   reportingComment = "";
+let tabTransition = null;
 const kindRoutes = [
   "housing",
   "forum",
@@ -924,6 +925,13 @@ async function navigate() {
   )
     route = "home";
   loadVersion++;
+  tabTransition?.cancel();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    tabTransition = $("dashboardMain").animate(
+      [{ opacity: 0.72 }, { opacity: 1 }],
+      { duration: 150, easing: "ease-out" },
+    );
+  }
   for (const id of [
     "overview",
     "board",

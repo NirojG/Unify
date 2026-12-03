@@ -1,4 +1,43 @@
 "use strict";
+// A brief first-visit welcome; returning visits keep the chat immediately usable.
+(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let firstVisit = true;
+  try {
+    firstVisit = sessionStorage.getItem("unify-ai-welcomed") !== "yes";
+    sessionStorage.setItem("unify-ai-welcomed", "yes");
+  } catch {
+    // Storage restrictions should never stop the chat from opening.
+  }
+  if (!firstVisit) {
+    document.body.classList.add("ai-returning");
+    return;
+  }
+  const intro = document.createElement("div");
+  intro.className = "ai-arrival";
+  intro.setAttribute("aria-hidden", "true");
+  const logo = document.createElement("img");
+  logo.src = "/assets/unify-logo.jpeg";
+  logo.alt = "";
+  logo.width = 164;
+  const name = document.createElement("strong");
+  name.textContent = "UnifyAI";
+  const message = document.createElement("p");
+  message.textContent = "Built by students, for students.";
+  intro.append(logo, name, message);
+  document.body.append(intro);
+  const dismiss = () => {
+    intro.remove();
+    document.removeEventListener("pointerdown", dismiss);
+    document.removeEventListener("keydown", dismiss);
+  };
+  intro.addEventListener("animationend", (event) => {
+    if (event.target === intro) dismiss();
+  });
+  document.addEventListener("pointerdown", dismiss, { once: true });
+  document.addEventListener("keydown", dismiss, { once: true });
+  setTimeout(dismiss, 1600);
+})();
 const el = (id) => document.getElementById(id);
 const input = el("message"),
   messages = el("messages"),
