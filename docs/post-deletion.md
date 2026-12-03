@@ -1,6 +1,6 @@
 # Deleting your community posts
 
-Open your post from **My posts**, then choose **Delete post**. A compact confirmation names the post and explains the effect. **Keep post** receives initial focus. Escape cancels. The backend is called only after **Delete post** is confirmed. A failed request leaves the dialog open with an error so the user can retry.
+Your own post cards show compact **Edit** and **Delete** controls directly in the list, including service boards, saved results, and **My posts**. Closed posts show Delete only. The same controls remain available inside post details. A compact confirmation names the post and explains the effect. **Keep post** receives initial focus. Escape cancels. The backend is called only after **Delete post** is confirmed. A failed request leaves the dialog open with an error so the user can retry.
 
 Only the signed-in author can delete a post. The server checks ownership inside a transaction, independently of whether a button is visible. Active and closed posts can be deleted. No schema migration or wider database privileges are required.
 

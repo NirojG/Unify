@@ -282,6 +282,20 @@ function renderPosts() {
     if (post.kind === "forum" && post.state === "active")
       actions.append(voteControls(post, "post"));
     actions.append(button("View post", () => showPost(post)));
+    if (user?.id === post.owner_id && ["active", "closed"].includes(post.state)) {
+      const tools = node("div", undefined, "post-owner-tools");
+      tools.setAttribute("role", "group");
+      tools.setAttribute("aria-label", "Manage your post");
+      if (post.state === "active") {
+        const edit = button("Edit", () => openEditor(post), "post-edit-link");
+        edit.setAttribute("aria-label", "Edit post: " + post.title);
+        tools.append(edit);
+      }
+      const remove = button("Delete", () => confirmPostDeletion(post), "delete-post-link");
+      remove.setAttribute("aria-label", "Delete post: " + post.title);
+      tools.append(remove);
+      actions.append(tools);
+    }
     if (post.state === "active") {
       const save = button(
         Number(post.saved) ? "♥" : "♡",
@@ -366,6 +380,13 @@ $("postForm").onsubmit = async (event) => {
     submit.disabled = false;
   }
 };
+function confirmPostDeletion(post) {
+  if (user?.id !== post.owner_id || !["active", "closed"].includes(post.state)) return;
+  activePost = post;
+  $("deletePostName").textContent = post.title;
+  $("deletePostError").textContent = "";
+  $("deletePostDialog").showModal();
+}
 async function showPost(post) {
   resetReply();
   threadComments = [];
@@ -464,11 +485,7 @@ async function showPost(post) {
     }
   }
   if (user?.id === post.owner_id && ["active", "closed"].includes(post.state))
-    $("detailActions").append(button("Delete post", () => {
-      $("deletePostName").textContent = post.title;
-      $("deletePostError").textContent = "";
-      $("deletePostDialog").showModal();
-    }, "delete-post-link"));
+    $("detailActions").append(button("Delete post", () => confirmPostDeletion(post), "delete-post-link"));
   if (!user)
     $("detailActions").append(
       link("Sign in to join in", "/auth.html", "account-link"),

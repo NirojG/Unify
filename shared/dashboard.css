@@ -874,3 +874,8 @@ body:has(dialog[open]) {
 .delete-post-confirm { border: 0; border-radius: 10px; background: #ad303c; color: white; font: inherit; font-size: .82rem; padding: 10px 14px; min-height: 42px; cursor: pointer; }
 .delete-post-link { border: 0; background: transparent; color: #a42c38; font: inherit; font-size: .8rem; padding: 10px 6px; cursor: pointer; }
 .delete-post-confirm:disabled { opacity: .6; cursor: wait; }
+
+.post-owner-tools { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.post-owner-tools button { min-height: 40px; padding: 8px; font-size: .78rem; }
+.post-edit-link { border: 0; background: transparent; color: var(--blue); font: inherit; cursor: pointer; }
+.post-owner-tools button:hover { background: var(--canvas); border-radius: 8px; }
