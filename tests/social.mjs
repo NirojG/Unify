@@ -104,7 +104,7 @@ export async function testSocial({owner, visitor, third, guest, check, seedMessa
   check(earlier.messages.length>0&&earlier.messages.at(-1).sequence_no<latest.messages[0].sequence_no,"Earlier pagination loads the preceding messages without overlap");
   check((await visitor.call("social-thread",{id,after:latest.messages.at(-1).sequence_no})).data.messages.length===0,"Polling does not return already seen messages");
   const people=await visitor.call("people",{search:"Updated"});
-  check(people.status===200&&people.data.people.some(person=>person.id===ownerId)&&people.data.people.every(person=>Object.keys(person).sort().join(",")==="id,name"),"People search exposes names, never email addresses");
+  check(people.status===200&&people.data.people.some(person=>person.id===ownerId)&&people.data.people.every(person=>!Object.hasOwn(person,"email")&&!Object.hasOwn(person,"password_hash")&&person.city===""&&person.university===""),"People search exposes names, never email addresses");
   check((await visitor.call("people",{search:"x"})).status===422,"People search requires a meaningful query");
   check((await third.call("block-user",{user_id:thirdId,enabled:true})).status===422,"Self-blocking is rejected");
 }

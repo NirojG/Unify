@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS unify_ai_messages (
 CREATE TABLE IF NOT EXISTS unify_conversations (
  id VARCHAR(32) PRIMARY KEY,
  kind VARCHAR(16) NOT NULL,
+ request_note VARCHAR(2000) NOT NULL DEFAULT '',
  pair_key VARCHAR(80) NOT NULL UNIQUE,
  post_id VARCHAR(32) NOT NULL DEFAULT '',
  requester_id VARCHAR(32) NOT NULL,
@@ -124,6 +125,7 @@ CREATE TABLE IF NOT EXISTS unify_conversations (
 );
 CREATE TABLE IF NOT EXISTS unify_social_messages (
  id VARCHAR(32) PRIMARY KEY,
+ client_id VARCHAR(32) NULL,
  thread_id VARCHAR(32) NOT NULL,
  sequence_no INTEGER NOT NULL,
  user_id VARCHAR(32) NOT NULL,
@@ -148,6 +150,7 @@ CREATE TABLE IF NOT EXISTS unify_notifications (
  user_id VARCHAR(32) NOT NULL,
  actor_id VARCHAR(32) NOT NULL,
  event_key VARCHAR(100) NOT NULL,
+ revision BIGINT NOT NULL DEFAULT 1,
  kind VARCHAR(32) NOT NULL,
  target_id VARCHAR(32) NOT NULL,
  title VARCHAR(160) NOT NULL,
@@ -163,4 +166,17 @@ CREATE TABLE IF NOT EXISTS unify_message_reports (
  created_at BIGINT NOT NULL,
  resolved_at BIGINT NOT NULL DEFAULT 0,
  UNIQUE(reporter_id,message_id)
+);
+
+CREATE TABLE IF NOT EXISTS unify_network_settings (
+ user_id VARCHAR(32) PRIMARY KEY,
+ discoverable INTEGER NOT NULL DEFAULT 1,
+ show_university INTEGER NOT NULL DEFAULT 0,
+ show_city INTEGER NOT NULL DEFAULT 0,
+ updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_profile_photos (
+ user_id VARCHAR(32) PRIMARY KEY,
+ content MEDIUMBLOB NOT NULL,
+ updated_at BIGINT NOT NULL
 );

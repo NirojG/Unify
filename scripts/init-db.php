@@ -11,7 +11,16 @@ foreach($commentColumns as$column=>$definition){
  else{$s=$db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');$s->execute(['unify_comments',$column]);$exists=(bool)$s->fetchColumn();}
  if(!$exists)$db->exec("ALTER TABLE unify_comments ADD COLUMN $column $definition");
 }
+// Additive upgrades for existing network databases.
+foreach(['unify_social_messages'=>['client_id'=>'VARCHAR(32) NULL'],'unify_notifications'=>['revision'=>'BIGINT NOT NULL DEFAULT 1'],'unify_conversations'=>['request_note'=>"VARCHAR(2000) NOT NULL DEFAULT ''"]]as$table=>$columns){
+ foreach($columns as$column=>$definition){
+  if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$exists=in_array($column,array_column($db->query("PRAGMA table_info($table)")->fetchAll(),'name'),true);
+  else{$statement=$db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');$statement->execute([$table,$column]);$exists=(bool)$statement->fetchColumn();}
+  if(!$exists)$db->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+ }
+}
 $indexes=[
+ 'unify_social_client'=>['unify_social_messages','user_id,client_id',true],
  'unify_notifications_owner'=>['unify_notifications','user_id,read_at,created_at'],
  'unify_conversations_sender'=>['unify_conversations','requester_id,updated_at'],
  'unify_conversations_recipient'=>['unify_conversations','recipient_id,updated_at'],
@@ -25,8 +34,9 @@ $indexes=[
  'unify_limits_expiry'=>['unify_auth_limits','expires_at']
  ,'unify_ai_owner'=>['unify_ai_threads','user_id,updated_at']
 ];
-foreach($indexes as$name=>[$table,$columns]){
- if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$db->exec("CREATE INDEX IF NOT EXISTS $name ON $table($columns)");
- else{$check=$db->prepare('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?');$check->execute([$table,$name]);if(!(int)$check->fetchColumn())$db->exec("CREATE INDEX $name ON $table($columns)");}
+foreach($indexes as$name=>$definition){
+ [$table,$columns]=$definition;$unique=($definition[2]??false)?'UNIQUE ':'';
+ if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$db->exec("CREATE {$unique}INDEX IF NOT EXISTS $name ON $table($columns)");
+ else{$check=$db->prepare('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name=? AND index_name=?');$check->execute([$table,$name]);if(!(int)$check->fetchColumn())$db->exec("CREATE {$unique}INDEX $name ON $table($columns)");}
 }
 echo "Account and community tables initialized.\n";

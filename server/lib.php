@@ -175,6 +175,7 @@ function unify_dispatch(): never {
             if($_SERVER['REQUEST_METHOD']!=='GET')unify_fail(405,'GET required.');
             $user=unify_current();$c=unify_config();unify_json(['user'=>$user?unify_public_user($user):null,'csrf'=>$_SESSION['csrf'],'google_enabled'=>!empty($c['google_client_id'])&&!empty($c['google_client_secret'])]);
         }
+        if($action==='avatar'&&function_exists('unify_network_avatar'))unify_network_avatar();
         $body=unify_body();
         if($action==='study-data'&&function_exists('unify_studies')){$user=unify_require_user();unify_json(unify_studies($user['id']));}
         if($action==='register'){
@@ -224,6 +225,7 @@ function unify_dispatch(): never {
         }
         if($action==='chat'&&function_exists('unify_assistant'))unify_json(function_exists('unify_chat')?unify_chat($body):unify_assistant($body));
         if(function_exists('unify_chat_dispatch'))unify_chat_dispatch($action,$body);
+        if(function_exists('unify_network_dispatch'))unify_network_dispatch($action,$body);
         if(function_exists('unify_social_dispatch'))unify_social_dispatch($action,$body);
         if(function_exists('unify_community_dispatch'))unify_community_dispatch($action,$body);
         unify_fail(404,'Unknown action.');

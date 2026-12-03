@@ -30,6 +30,8 @@
 !server/academics.php
 !server/chat.php
 !server/social.php
+!server/network.php
+!server/mysql-network-upgrade.sql
 !server/mysql-social-upgrade.sql
 !server/config.example.php
 !server/ai-config.example.php

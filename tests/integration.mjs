@@ -1,3 +1,4 @@
+import { testNetwork } from "./network.mjs";
 import { testSocial } from "./social.mjs";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, writeFile, readFile, readdir } from "node:fs/promises";
@@ -34,6 +35,8 @@ const flags = [
   "extension=pdo_sqlite",
   "-d",
   "extension=curl",
+  "-d",
+  "extension=gd",
   "-d",
   `session.save_path=${path.join(local, "sessions")}`,
 ];
@@ -542,6 +545,9 @@ try {
   check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
   check((await owner.call("chat", {message:"Help me understand this job listing. Advert excerpt: Full-time work with a regular daytime shift schedule."})).status === 503, "Job schedules use the general AI route instead of academic previews");
   check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
+  const photo=spawnSync(php,[...flags,"-r","$im=imagecreatetruecolor(32,32); ob_start(); imagepng($im); echo base64_encode(ob_get_clean());"],{env,encoding:"utf8"});
+  assert.equal(photo.status,0,photo.stderr);
+  await testNetwork({owner,third,guest,check,photo:photo.stdout});
   await testSocial({owner,visitor,third,guest,check,seedMessages(thread,userId,count){
     const code = `require ${JSON.stringify(path.join(root,"server/lib.php").replaceAll("\\","/"))}; $db=unify_db(); $start=(int)$db->query("SELECT MAX(sequence_no) FROM unify_social_messages WHERE thread_id='${thread}'")->fetchColumn(); $s=$db->prepare('INSERT INTO unify_social_messages(id,thread_id,sequence_no,user_id,body,created_at) VALUES(?,?,?,?,?,?)'); for($i=1;$i<=${count};$i++)$s->execute([bin2hex(random_bytes(16)),'${thread}',$start+$i,'${userId}','Pagination fixture '.$i,time()]);`;
     const seeded=spawnSync(php,[...flags,"-r",code],{env,encoding:"utf8"});assert.equal(seeded.status,0,seeded.stderr);
