@@ -47,3 +47,24 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 !unify.ghanti.org/unify.ghanti.org/assets/**
 !unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/
 !unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/**
+
+# New, credential-free authentication source is explicitly approved for publication.
+!server/
+!server/*.php
+!server/config.example.php
+!server/*.sql
+!shared/*.html
+!unify.ghanti.org/unify.ghanti.org/auth.html
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth.html
+!unify.ghanti.org/unify.ghanti.org/auth/
+!unify.ghanti.org/unify.ghanti.org/auth/index.php
+!unify.ghanti.org/unify.ghanti.org/auth/lib.php
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/index.php
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/lib.php
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/auth/community.php
+!unify.ghanti.org/unify.ghanti.org/auth/community.php
+!scripts/dev-router.php
+!scripts/init-db.php
+!unify.ghanti.org/unify.ghanti.org/dashboard.html
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/dashboard.html

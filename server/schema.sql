@@ -1,0 +1,72 @@
+-- Import into a new account/community database, not the existing jobs database.
+CREATE TABLE IF NOT EXISTS unify_users (
+ id VARCHAR(32) PRIMARY KEY,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ name VARCHAR(80) NOT NULL,
+ password_hash VARCHAR(255) NULL,
+ google_sub VARCHAR(255) NULL UNIQUE,
+ verified INTEGER NOT NULL DEFAULT 0,
+ session_version INTEGER NOT NULL DEFAULT 1,
+ university VARCHAR(120) NOT NULL DEFAULT '',
+ city VARCHAR(80) NOT NULL DEFAULT '',
+ created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_auth_tokens (
+ token_hash VARCHAR(64) PRIMARY KEY,
+ user_id VARCHAR(32) NOT NULL,
+ purpose VARCHAR(16) NOT NULL,
+ expires_at BIGINT NOT NULL,
+ used INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS unify_auth_limits (
+ bucket VARCHAR(64) PRIMARY KEY,
+ hits INTEGER NOT NULL,
+ expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_posts (
+ id VARCHAR(32) PRIMARY KEY,
+ owner_id VARCHAR(32) NOT NULL,
+ kind VARCHAR(16) NOT NULL,
+ title VARCHAR(120) NOT NULL,
+ body TEXT NOT NULL,
+ city VARCHAR(80) NOT NULL DEFAULT '',
+ price_cents INTEGER NOT NULL DEFAULT 0,
+ event_at VARCHAR(20) NOT NULL DEFAULT '',
+ state VARCHAR(16) NOT NULL DEFAULT 'active',
+ created_at BIGINT NOT NULL,
+ updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_comments (
+ id VARCHAR(32) PRIMARY KEY,
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ body TEXT NOT NULL,
+ created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_saves (
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ PRIMARY KEY(post_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS unify_rsvps (
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ PRIMARY KEY(post_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS unify_requests (
+ id VARCHAR(32) PRIMARY KEY,
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ message TEXT NOT NULL,
+ start_date VARCHAR(10) NOT NULL DEFAULT '',
+ end_date VARCHAR(10) NOT NULL DEFAULT '',
+ state VARCHAR(16) NOT NULL DEFAULT 'pending',
+ created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_reports (
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ reason VARCHAR(500) NOT NULL,
+ created_at BIGINT NOT NULL,
+ PRIMARY KEY(post_id,user_id)
+);
