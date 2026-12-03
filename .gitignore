@@ -31,3 +31,19 @@ unifyjobs.ghanti.org/unifyjobs.ghanti.org/*
 **/*.zip
 **/*.log
 **/error_log
+
+# Reviewed design sources and tooling. Private exports remain excluded above.
+!shared/
+!shared/**
+!scripts/
+!scripts/*.mjs
+!tests/
+!tests/*.mjs
+!tests/*.php
+!Unify logo.jpeg
+!unify.ghanti.org/unify.ghanti.org/ai.js
+!unify.ghanti.org/unify.ghanti.org/ai.css
+!unify.ghanti.org/unify.ghanti.org/assets/
+!unify.ghanti.org/unify.ghanti.org/assets/**
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/
+!unifyjobs.ghanti.org/unifyjobs.ghanti.org/assets/**
