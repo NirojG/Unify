@@ -17,7 +17,9 @@ function unify_ai_context(string $question): array {
     return $rows;
 }
 function unify_assistant(array $body): never {
-    $message=unify_text($body,'message',4000);unify_limit('assistant','',15);
+    $message=unify_text($body,'message',4000);
+    if(function_exists('unify_study_question')&&unify_study_question($message)){$user=unify_require_user();unify_limit('study-chat',$user['id'],60);unify_json(unify_study_reply($message,$user));}
+    unify_limit('assistant','',15);
     $file=(unify_config()['ai_config']??'')?:getenv('UNIFY_AI_CONFIG');
     if(!$file||!is_file($file))unify_fail(503,'UnifyAI is not configured on this server yet.');
     $ai=require $file;if(!is_array($ai)||empty($ai['api_key']))unify_fail(503,'UnifyAI is not configured on this server yet.');

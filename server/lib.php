@@ -69,7 +69,8 @@ function unify_email(array $body): string {
 }
 function unify_password(array $body): string {
     $password = $body['password'] ?? null;
-    if (!is_string($password) || strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) unify_fail(422, 'Use a password of 12–72 bytes.');
+    if (!is_string($password) || strlen($password) > 72 || str_contains($password, "\0")) unify_fail(422, 'That password is too long or contains unsupported characters. Try a shorter passphrase.');
+    if (preg_match_all('/./us',$password)<12) unify_fail(422, 'Use a passphrase with at least 12 characters.');
     return $password;
 }
 function unify_limit(string $action, string $identity = '', int $limit = 12): void {
@@ -175,6 +176,7 @@ function unify_dispatch(): never {
             $user=unify_current();$c=unify_config();unify_json(['user'=>$user?unify_public_user($user):null,'csrf'=>$_SESSION['csrf'],'google_enabled'=>!empty($c['google_client_id'])&&!empty($c['google_client_secret'])]);
         }
         $body=unify_body();
+        if($action==='study-data'&&function_exists('unify_studies')){$user=unify_require_user();unify_json(unify_studies($user['id']));}
         if($action==='register'){
             $email=unify_email($body);$name=unify_text($body,'name',80);$password=unify_password($body);unify_limit('register',$email,5);
             $hash=password_hash($password,PASSWORD_DEFAULT);$user=unify_sql('SELECT * FROM unify_users WHERE email=?',[$email])->fetch();

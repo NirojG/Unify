@@ -17,4 +17,5 @@ return [
     'ai_config' => '',
     // Private PDO configuration for the existing jobs database (read-only account recommended).
     'jobs_config' => '',
+    'academic_provider' => 'preview',
 ];
