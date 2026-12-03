@@ -4,6 +4,13 @@ if(PHP_SAPI!=='cli')exit(1);
 require dirname(__DIR__).'/server/lib.php';
 $db=unify_db();$schema=file_get_contents(dirname(__DIR__).'/server/schema.sql');
 foreach(explode(';',$schema)as$query){if(trim($query)!=='')$db->exec($query);}
+// Additive upgrade for databases created before threaded replies were introduced.
+$commentColumns=['parent_id'=>"VARCHAR(32) NOT NULL DEFAULT ''",'updated_at'=>'BIGINT NOT NULL DEFAULT 0','deleted'=>'INTEGER NOT NULL DEFAULT 0'];
+foreach($commentColumns as$column=>$definition){
+ if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$exists=in_array($column,array_column($db->query('PRAGMA table_info(unify_comments)')->fetchAll(),'name'),true);
+ else{$s=$db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');$s->execute(['unify_comments',$column]);$exists=(bool)$s->fetchColumn();}
+ if(!$exists)$db->exec("ALTER TABLE unify_comments ADD COLUMN $column $definition");
+}
 $indexes=[
  'unify_posts_feed'=>['unify_posts','state,kind,created_at'],
  'unify_posts_owner'=>['unify_posts','owner_id,created_at'],

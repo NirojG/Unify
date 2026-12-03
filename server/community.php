@@ -28,26 +28,39 @@ function unify_community_dispatch(string $action, array $body): void {
     $user=unify_current();$uid=$user['id']??'';
     if($action==='post'){
         $id=unify_id($body);unify_post($id);
-        $post=unify_sql("SELECT p.*,u.name AS author, EXISTS(SELECT 1 FROM unify_saves s WHERE s.post_id=p.id AND s.user_id=?) AS saved, EXISTS(SELECT 1 FROM unify_rsvps r WHERE r.post_id=p.id AND r.user_id=?) AS joined FROM unify_posts p JOIN unify_users u ON u.id=p.owner_id WHERE p.id=?",[$uid,$uid,$id])->fetch();
+        $post=unify_sql("SELECT p.*,u.name AS author, EXISTS(SELECT 1 FROM unify_saves s WHERE s.post_id=p.id AND s.user_id=?) AS saved, EXISTS(SELECT 1 FROM unify_rsvps r WHERE r.post_id=p.id AND r.user_id=?) AS joined, COALESCE((SELECT SUM(v.value) FROM unify_post_votes v WHERE v.post_id=p.id),0) AS score, COALESCE((SELECT v.value FROM unify_post_votes v WHERE v.post_id=p.id AND v.user_id=?),0) AS my_vote FROM unify_posts p JOIN unify_users u ON u.id=p.owner_id WHERE p.id=?",[$uid,$uid,$uid,$id])->fetch();
         unify_json(['post'=>$post]);
     }
     if($action==='posts'){
         $kind=unify_text($body,'kind',16,false);$search=unify_text($body,'search',120,false);$city=unify_text($body,'city',80,false);$view=unify_text($body,'view',16,false);
         $offset=$body['offset']??0;if(!is_int($offset)||$offset<0||$offset>10000)unify_fail(422,'Invalid page.');
-        $where="p.state='active'";$params=[$uid,$uid];
+        $where="p.state='active'";$params=[$uid,$uid,$uid];
         if($view==='mine'){unify_require_user();$where="p.owner_id=? AND p.state<>'hidden'";$params[]=$uid;}
         if($view==='saved'){unify_require_user();$where.=' AND EXISTS(SELECT 1 FROM unify_saves ss WHERE ss.post_id=p.id AND ss.user_id=?)';$params[]=$uid;}
         if($kind!==''){if(!in_array($kind,UNIFY_KINDS,true))unify_fail(422,'Invalid service.');$where.=' AND p.kind=?';$params[]=$kind;}
         if($search!==''){$where.=' AND (LOWER(p.title) LIKE ? OR LOWER(p.body) LIKE ?)';$query='%'.strtolower(str_replace(['%','_'],['',''],$search)).'%';array_push($params,$query,$query);}
         if($city!==''){$where.=' AND LOWER(p.city)=?';$params[]=strtolower($city);}
-        $rows=unify_sql("SELECT p.*,u.name AS author, EXISTS(SELECT 1 FROM unify_saves s WHERE s.post_id=p.id AND s.user_id=?) AS saved, EXISTS(SELECT 1 FROM unify_rsvps r WHERE r.post_id=p.id AND r.user_id=?) AS joined, (SELECT COUNT(*) FROM unify_rsvps r WHERE r.post_id=p.id) AS attendees, (SELECT COUNT(*) FROM unify_comments c WHERE c.post_id=p.id) AS replies FROM unify_posts p JOIN unify_users u ON u.id=p.owner_id WHERE $where ORDER BY p.created_at DESC,p.id DESC LIMIT 25 OFFSET ".(int)$offset,$params)->fetchAll();
+        $sort=unify_text($body,'sort',16,false);$order=$sort==='top'?'score DESC,p.created_at DESC,p.id DESC':'p.created_at DESC,p.id DESC';
+        $rows=unify_sql("SELECT p.*,u.name AS author, EXISTS(SELECT 1 FROM unify_saves s WHERE s.post_id=p.id AND s.user_id=?) AS saved, EXISTS(SELECT 1 FROM unify_rsvps r WHERE r.post_id=p.id AND r.user_id=?) AS joined, COALESCE((SELECT SUM(v.value) FROM unify_post_votes v WHERE v.post_id=p.id),0) AS score, COALESCE((SELECT v.value FROM unify_post_votes v WHERE v.post_id=p.id AND v.user_id=?),0) AS my_vote, (SELECT COUNT(*) FROM unify_rsvps r WHERE r.post_id=p.id) AS attendees, (SELECT COUNT(*) FROM unify_comments c WHERE c.post_id=p.id AND c.deleted=0) AS replies FROM unify_posts p JOIN unify_users u ON u.id=p.owner_id WHERE $where ORDER BY $order LIMIT 25 OFFSET ".(int)$offset,$params)->fetchAll();
         $more=count($rows)>24;if($more)array_pop($rows);unify_json(['posts'=>$rows,'has_more'=>$more]);
     }
     if($action==='post-details'){
-        $post=unify_post(unify_id($body),false);if($post['state']!=='active'&&!($post['state']==='closed'&&$post['owner_id']===$uid))unify_fail(404,'This post is no longer available.');$comments=unify_sql('SELECT c.id,c.body,c.created_at,c.user_id,u.name AS author FROM unify_comments c JOIN unify_users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at,c.id LIMIT 200',[$post['id']])->fetchAll();
-        unify_json(['comments'=>$comments]);
+        $post=unify_post(unify_id($body),false);if($post['state']!=='active'&&!($post['state']==='closed'&&$post['owner_id']===$uid))unify_fail(404,'This post is no longer available.');
+        $offset=$body['offset']??0;if(!is_int($offset)||$offset<0||$offset>10000)unify_fail(422,'Invalid reply page.');
+        $comments=unify_sql('SELECT c.id,c.body,c.created_at,c.updated_at,c.user_id,c.parent_id,c.deleted,u.name AS author, COALESCE((SELECT SUM(v.value) FROM unify_comment_votes v WHERE v.comment_id=c.id),0) AS score, COALESCE((SELECT v.value FROM unify_comment_votes v WHERE v.comment_id=c.id AND v.user_id=?),0) AS my_vote FROM unify_comments c JOIN unify_users u ON u.id=c.user_id WHERE c.post_id=? ORDER BY c.created_at,c.id LIMIT 101 OFFSET '.(int)$offset,[$uid,$post['id']])->fetchAll();
+        $more=count($comments)>100;if($more)array_pop($comments);foreach($comments as&$comment)if((int)$comment['deleted']){$comment['body']='[Reply removed]';$comment['author']='';}
+        unify_json(['comments'=>$comments,'has_more'=>$more]);
     }
     $user=unify_require_user();$uid=$user['id'];
+    if(in_array($action,['post-vote','comment-vote'],true)){
+        $id=unify_id($body);$value=$body['value']??null;if(!is_int($value)||!in_array($value,[-1,0,1],true))unify_fail(422,'Invalid vote.');
+        if($action==='post-vote'){unify_post($id);$table='unify_post_votes';$column='post_id';}
+        else{$comment=unify_sql('SELECT post_id,deleted FROM unify_comments WHERE id=?',[$id])->fetch();if(!$comment||(int)$comment['deleted'])unify_fail(404,'Reply not found.');unify_post($comment['post_id']);$table='unify_comment_votes';$column='comment_id';}
+        unify_limit('vote',$uid,180);
+        if($value===0)unify_sql("DELETE FROM $table WHERE $column=? AND user_id=?",[$id,$uid]);
+        else{$query=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?"INSERT INTO $table($column,user_id,value) VALUES(?,?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)":"INSERT INTO $table($column,user_id,value) VALUES(?,?,?) ON CONFLICT($column,user_id) DO UPDATE SET value=excluded.value";unify_sql($query,[$id,$uid,$value]);}
+        unify_json(['score'=>(int)unify_sql("SELECT COALESCE(SUM(value),0) FROM $table WHERE $column=?",[$id])->fetchColumn(),'my_vote'=>$value]);
+    }
     if(in_array($action,['post-create','post-edit'],true)){
         unify_limit('publish',$uid,20);$fields=unify_post_fields($body);
         if($action==='post-edit'){
@@ -71,13 +84,21 @@ function unify_community_dispatch(string $action, array $body): void {
         else unify_sql("DELETE FROM $table WHERE post_id=? AND user_id=?",[$id,$uid]);unify_json(['ok'=>true]);
     }
     if($action==='comment'){
-        $id=unify_id($body);unify_post($id);$text=unify_text($body,'body',2000);unify_limit('comment',$uid,40);
-        unify_sql('INSERT INTO unify_comments(id,post_id,user_id,body,created_at) VALUES(?,?,?,?,?)',[bin2hex(random_bytes(16)),$id,$uid,$text,time()]);unify_json(['ok'=>true]);
+        $id=unify_id($body);unify_post($id);$text=unify_text($body,'body',2000);unify_limit('comment',$uid,40);$parent=unify_text($body,'parent_id',32,false);
+        if($parent!==''){
+            if(!preg_match('/^[a-f0-9]{32}$/D',$parent))unify_fail(422,'Invalid reply target.');$next=$parent;$depth=0;
+            while($next!==''){$row=unify_sql('SELECT post_id,parent_id,deleted FROM unify_comments WHERE id=?',[$next])->fetch();if(!$row||$row['post_id']!==$id||($depth===0&&(int)$row['deleted']))unify_fail(422,'This reply target is not available.');$next=$row['parent_id'];$depth++;if($depth>=5)unify_fail(422,'This thread is five levels deep. Add a new top-level reply instead.');}
+        }
+        $new=bin2hex(random_bytes(16));unify_sql('INSERT INTO unify_comments(id,post_id,user_id,body,created_at,parent_id) VALUES(?,?,?,?,?,?)',[$new,$id,$uid,$text,time(),$parent]);unify_json(['id'=>$new]);
+    }
+    if($action==='comment-edit'){
+        $id=unify_id($body);$text=unify_text($body,'body',2000);$comment=unify_sql('SELECT * FROM unify_comments WHERE id=?',[$id])->fetch();if(!$comment||(int)$comment['deleted'])unify_fail(404,'Reply not found.');if($comment['user_id']!==$uid)unify_fail(403,'Only the author can edit this reply.');unify_post($comment['post_id']);unify_limit('comment-edit',$uid,60);
+        unify_sql('UPDATE unify_comments SET body=?,updated_at=? WHERE id=? AND user_id=?',[$text,time(),$id,$uid]);unify_json(['ok'=>true]);
     }
     if($action==='comment-delete'){
         $id=unify_id($body);$comment=unify_sql('SELECT * FROM unify_comments WHERE id=?',[$id])->fetch();if(!$comment)unify_fail(404,'Reply not found.');
         if($comment['user_id']!==$uid&&!unify_admin($user))unify_fail(403,'Only the author can remove this reply.');
-        unify_sql('DELETE FROM unify_comments WHERE id=?',[$id]);unify_json(['ok'=>true]);
+        unify_sql("UPDATE unify_comments SET body='',deleted=1,updated_at=? WHERE id=?",[time(),$id]);unify_json(['ok'=>true]);
     }
     if($action==='request'){
         $id=unify_id($body);$text=unify_text($body,'message',1500);unify_limit('request',$uid,20);$db=unify_db();$db->beginTransaction();

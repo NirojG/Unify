@@ -41,7 +41,10 @@ CREATE TABLE IF NOT EXISTS unify_comments (
  post_id VARCHAR(32) NOT NULL,
  user_id VARCHAR(32) NOT NULL,
  body TEXT NOT NULL,
- created_at BIGINT NOT NULL
+ created_at BIGINT NOT NULL,
+ parent_id VARCHAR(32) NOT NULL DEFAULT '',
+ updated_at BIGINT NOT NULL DEFAULT 0,
+ deleted INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS unify_saves (
  post_id VARCHAR(32) NOT NULL,
@@ -76,4 +79,16 @@ CREATE TABLE IF NOT EXISTS unify_request_messages (
  user_id VARCHAR(32) NOT NULL,
  body TEXT NOT NULL,
  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_post_votes (
+ post_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ value INTEGER NOT NULL,
+ PRIMARY KEY(post_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS unify_comment_votes (
+ comment_id VARCHAR(32) NOT NULL,
+ user_id VARCHAR(32) NOT NULL,
+ value INTEGER NOT NULL,
+ PRIMARY KEY(comment_id,user_id)
 );
