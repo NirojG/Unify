@@ -37,6 +37,8 @@ Email accounts use verification before login. Password recovery uses expiring, s
 
 Google sign-in uses a server authorization-code flow with state validation and PKCE. The button is disabled until the server has its own Google client ID and secret. Live sign-in, profile creation, and session persistence were verified with the Team Unify account on 3 December 2026. Google still lists the app as Testing; public release remains pending.
 
+Signed-in UnifyAI conversations are saved to the owner's account and can be reopened from History on another visit. Guests can chat without saving. See [chat history setup and privacy boundaries](docs/chat-history.md) before upgrading an existing deployment.
+
 ## UnifyAI
 
 The welcome message and starter cards rotate across fresh visits and new conversations. Idle suggestions can refresh without making AI requests; users can pause them. Suggestions do not change while someone is typing, focusing a starter card, or reading an active conversation.

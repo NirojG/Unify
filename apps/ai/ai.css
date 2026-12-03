@@ -563,3 +563,23 @@ body {
     white-space: nowrap;
   }
 }
+
+
+.chat-history { margin-top: 24px; min-height: 0; }
+.chat-history h3 { font-size: .9375rem; margin: 0 0 12px; }
+.chat-history p, .history-dialog p { font-size: .8125rem; color: var(--muted); line-height: 1.6; }
+#historyList { max-height: 32dvh; overflow-y: auto; }
+.history-item { width: 100%; padding: 11px 12px; min-height: 44px; margin-bottom: 5px; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: 10px; text-align: left; font: inherit; font-size: .8125rem; cursor: pointer; display: grid; gap: 4px; }
+.history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item small { color: var(--muted); font-size: .75rem; }
+.history-item:hover, .history-item[aria-current="true"] { background: white; border-color: var(--line); }
+.history-item:focus-visible { outline: 2px solid var(--blue); }
+.history-more { background: white; border: 1px solid var(--line); border-radius: 9px; color: var(--blue); padding: 10px 12px; cursor: pointer; }
+.history-dialog { width: min(460px, calc(100vw - 32px)); max-height: 80dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; padding: 22px; color: var(--ink); background: white; }
+.history-dialog::backdrop { background: #102a4655; }
+.history-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.history-heading h2 { font-size: 1.25rem; }
+.history-heading button { background: transparent; border: 0; font-size: 1.7rem; width: 44px; height: 44px; cursor: pointer; }
+.ai-header nav { flex-wrap: wrap; }
+@media (max-width: 600px) { .ai-header { gap: 6px; padding: 10px 14px; } .ai-header nav { gap: 4px; } .ai-header .header-signout, .ai-header .new-chat, .ai-header .account-link { padding: 8px; font-size: .75rem; } .ai-header .jobs-link, .ai-header .brand-label { display: none; } .ai-header .unify-logo { width: 80px; } }
+@media (min-width: 1000px) { .ai-sidebar { overflow-y: auto; } }

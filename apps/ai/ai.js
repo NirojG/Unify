@@ -47,6 +47,52 @@ let history = [],
   busy = false,
   controller = null,
   voiceInteraction = false;
+let threadId = "", historyOwner = "", savedThreads = [], moreThreads = false;
+function setThreadUrl(id) {
+  const url = new URL(location.href);
+  if (id) url.searchParams.set("chat", id); else url.searchParams.delete("chat");
+  window.history.replaceState(null, "", url);
+}
+function renderHistory() {
+  for (const id of ["historyList", "historyDialogList"]) {
+    const list = el(id); list.replaceChildren();
+    for (const thread of savedThreads) {
+      const button = document.createElement("button");
+      button.type = "button"; button.className = "history-item";
+      button.setAttribute("aria-current", String(thread.id === threadId));
+      button.disabled = busy;
+      const title = document.createElement("span"); title.textContent = thread.title;
+      const date = document.createElement("small"); date.textContent = new Date(Number(thread.updated_at) * 1000).toLocaleDateString(undefined, {month: "short", day: "numeric"});
+      button.append(title, date); button.onclick = () => openSavedChat(thread.id); list.append(button);
+    }
+  }
+  for (const id of ["moreHistory", "moreDialogHistory"]) el(id).hidden = !moreThreads;
+  const hint = !historyOwner ? "Sign in to save and revisit your chats." : savedThreads.length ? "Saved to your account." : "Your conversations will appear here.";
+  el("historyHint").textContent = hint; el("historyDialogHint").textContent = hint;
+  el("historySignIn").hidden = !!historyOwner;
+}
+async function refreshHistory(append = false) {
+  if (!historyOwner) { renderHistory(); return; }
+  const data = await UnifyAccount.request("chat-list", {offset: append ? savedThreads.length : 0});
+  savedThreads = append ? [...savedThreads, ...data.threads.filter(t => !savedThreads.some(old => old.id === t.id))] : data.threads;
+  moreThreads = data.has_more; renderHistory();
+}
+async function openSavedChat(id) {
+  if (busy) return;
+  setBusy(true); status.textContent = "Opening conversation…";
+  try {
+    const data = await UnifyAccount.request("chat-load", {thread_id: id});
+    threadId = id; history = []; messages.replaceChildren(); el("welcome").hidden = true;
+    for (const item of data.messages) {
+      if (item.sender === "assistant") renderAssistant({...item, reply: item.text}); else addMessage("user", item.text);
+      history.push({sender: item.sender, text: item.text});
+    }
+    history = history.slice(-6); moduleName = data.messages.at(-1)?.category || "general";
+    input.value = ""; input.style.height = "auto"; setThreadUrl(id); renderHistory();
+    el("historyDialog").close(); status.textContent = "Conversation restored.";
+  } catch (error) { status.textContent = error.status === 404 ? "This conversation is not available for your account." : "Could not open this conversation. Please try again."; }
+  finally { setBusy(false); }
+}
 const recognitionClass =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = recognitionClass ? new recognitionClass() : null;
@@ -90,10 +136,6 @@ const welcomeMessages = [
   [
     "Start with your question.",
     "I can help with work, community services, and everyday tasks in Finland.",
-  ],
-  [
-    "Explore your study tools.",
-    "Ask about an example schedule, classroom, or course result in the academic preview.",
   ],
 ];
 const starterPrompts = [
@@ -153,6 +195,16 @@ const starterPrompts = [
     "Where can I find official student healthcare information?",
   ],
 ];
+const topicPrompts = [
+  ["Travel", "How do student transport discounts work in Finland?"],
+  ["Healthcare", "Where should I start with student healthcare in Finland?"],
+  ["Tax cards", "What should I know about Finnish tax cards?"],
+  ["Buy & sell", "What should I check when buying second-hand furniture?"],
+  ["Find work", "How can I find English-friendly jobs in Finland?"],
+  ["Housing", "What should I check before renting a home in Finland?"],
+  ["Activities", "How can I find local activities and meet people?"],
+  ["Free items", "Are there free items shared by the Unify community?"],
+];
 function rotateWelcome() {
   let previous = -1;
   try {
@@ -168,17 +220,23 @@ function rotateWelcome() {
     intro = el("welcome").querySelector(".welcome-copy");
   heading.textContent = welcomeMessages[index][0];
   intro.textContent = welcomeMessages[index][1];
+  const practicalPrompts = starterPrompts.filter(prompt => prompt[0] !== "studies");
   el("welcome")
     .querySelectorAll("[data-prompt]")
     .forEach((button, i) => {
       const [icon, title, description, prompt] =
-        starterPrompts[(index + i) % starterPrompts.length];
+        practicalPrompts[(index + i) % practicalPrompts.length];
       button.dataset.prompt = prompt;
       button.querySelector("strong").textContent = title;
       button.querySelector("small").textContent = description;
       const symbol = button.querySelector("span");
       symbol.replaceChildren(UnifyIcons.create(icon));
     });
+  let topicIndex = crypto.getRandomValues(new Uint32Array(1))[0] % topicPrompts.length;
+  try { const previousTopic = Number(sessionStorage.getItem("unify-ai-topics") ?? -1); if (topicIndex === previousTopic) topicIndex = (topicIndex + 1) % topicPrompts.length; sessionStorage.setItem("unify-ai-topics", String(topicIndex)); } catch {}
+  document.querySelectorAll('.topic-scroll [data-prompt]:not([data-future])').forEach((button, i) => {
+    const [label, prompt] = topicPrompts[(topicIndex + i) % topicPrompts.length]; button.textContent = label; button.dataset.prompt = prompt;
+  });
 }
 rotateWelcome();
 let ideasPaused = matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -269,52 +327,7 @@ function addMessage(role, text, actions = []) {
   scrollToLatest();
   return article;
 }
-function setBusy(value) {
-  busy = value;
-  el("send").disabled = value;
-  el("voice").disabled = value;
-  el("newChat").disabled = value;
-  document
-    .querySelectorAll("[data-prompt],.response-actions button")
-    .forEach((button) => (button.disabled = value));
-  messages.setAttribute("aria-busy", String(value));
-}
-async function send(text) {
-  text = text.trim();
-  if (busy || !text) return;
-  if (text.length > 4000) {
-    status.textContent = "Please keep your message under 4,000 characters.";
-    return;
-  }
-  el("welcome").hidden = true;
-  addMessage("user", text);
-  input.value = "";
-  input.style.height = "auto";
-  setBusy(true);
-  status.textContent = "UnifyAI is thinking…";
-  const pending = addMessage("pending", "Thinking through your next step…");
-  controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
-  try {
-    const data = await UnifyAccount.request(
-      "chat",
-      {
-        message: text,
-        current_module: moduleName,
-        history: history.slice(-6).map((item) => ({
-          ...item,
-          text: [...item.text].slice(0, 1000).join(""),
-        })),
-      },
-      controller.signal,
-    );
-    if (
-      typeof data.reply !== "string" ||
-      !data.reply.trim() ||
-      data.reply.length > 30000
-    )
-      throw Error("format");
-    pending.remove();
+function renderAssistant(data) {
     const reply = addMessage("assistant", data.reply, data.suggested_actions);
     if (Array.isArray(data.sources) && data.sources.length) {
       const sources = document.createElement("div");
@@ -343,6 +356,63 @@ async function send(text) {
       }
       reply.querySelector(".message-content").append(sources);
     }
+
+    return reply;
+}
+function setBusy(value) {
+  busy = value;
+  el("send").disabled = value;
+  el("voice").disabled = value;
+  el("newChat").disabled = value;
+  document
+    .querySelectorAll("[data-prompt],.response-actions button")
+    .forEach((button) => (button.disabled = value));
+  messages.setAttribute("aria-busy", String(value));
+  document.querySelectorAll(".history-item,.history-more").forEach(button => button.disabled = value);
+}
+async function send(text) {
+  text = text.trim();
+  if (busy || !text) return;
+  if (text.length > 4000) {
+    status.textContent = "Please keep your message under 4,000 characters.";
+    return;
+  }
+  el("welcome").hidden = true;
+  addMessage("user", text);
+  input.value = "";
+  input.style.height = "auto";
+  setBusy(true);
+  status.textContent = "UnifyAI is thinking…";
+  const pending = addMessage("pending", "Thinking through your next step…");
+  controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  try {
+    const data = await UnifyAccount.request(
+      "chat",
+      {
+        message: text,
+        thread_id: threadId,
+        current_module: moduleName,
+        history: history.slice(-6).map((item) => ({
+          ...item,
+          text: [...item.text].slice(0, 1000).join(""),
+        })),
+      },
+      controller.signal,
+    );
+    if (
+      typeof data.reply !== "string" ||
+      !data.reply.trim() ||
+      data.reply.length > 30000
+    )
+      throw Error("format");
+    pending.remove();
+    renderAssistant(data);
+    if (data.saved && data.thread_id) {
+      threadId = data.thread_id;
+      setThreadUrl(threadId);
+      await refreshHistory().catch(() => { status.textContent = "Reply saved. History list could not refresh."; });
+    }
     history.push(
       { sender: "user", text },
       { sender: "assistant", text: data.reply },
@@ -366,7 +436,7 @@ async function send(text) {
           : "UnifyAI is temporarily unavailable. Please try again shortly.",
     );
     status.textContent =
-      "Your message was not added to the conversation history.";
+      "The reply could not be confirmed. Reopen this chat from History before retrying.";
     input.value = text;
   } finally {
     clearTimeout(timeout);
@@ -401,16 +471,43 @@ input.addEventListener("keydown", (event) => {
 el("newChat").onclick = () => {
   if (busy) return;
   history = [];
+  threadId = "";
+  setThreadUrl("");
+  renderHistory();
   moduleName = "general";
   messages.replaceChildren();
   el("welcome").hidden = false;
   rotateWelcome();
   status.textContent = "New conversation started.";
+  el("conversation").scrollTop = 0;
   input.value = "";
   input.style.height = "auto";
   window.speechSynthesis?.cancel();
   input.focus();
 };
+el("openHistory").onclick = () => { el("historyDialog").showModal(); if (!busy) refreshHistory().catch(() => { el("historyDialogHint").textContent = "Could not load history. Close and reopen to retry."; }); };
+el("closeHistory").onclick = () => el("historyDialog").close();
+for (const id of ["moreHistory", "moreDialogHistory"]) el(id).onclick = async () => {
+  if (busy) return; setBusy(true);
+  try { await refreshHistory(true); } catch { status.textContent = "Could not load more conversations."; } finally { setBusy(false); }
+};
+async function syncHistoryAccount() {
+  const data = await UnifyAccount.session(); const owner = data.user?.id || "";
+  if (owner !== historyOwner) {
+    historyOwner = owner; threadId = ""; history = []; savedThreads = []; moreThreads = false;
+    messages.replaceChildren(); el("welcome").hidden = false;
+  }
+  await refreshHistory();
+}
+setBusy(true);
+syncHistoryAccount().then(async () => {
+  const requested = new URL(location.href).searchParams.get("chat");
+  setBusy(false);
+  if (historyOwner && /^[a-f0-9]{32}$/.test(requested || "")) await openSavedChat(requested);
+}).catch(() => { status.textContent = "Account history is unavailable. Refresh before continuing."; }).finally(() => setBusy(false));
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !busy) syncHistoryAccount().catch(() => { status.textContent = "Could not refresh account history."; });
+});
 if (recognition) {
   recognition.lang = "en-GB";
   recognition.continuous = false;
