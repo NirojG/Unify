@@ -2,7 +2,11 @@
 
 ## Using the services
 
-Open **Inbox** from the dashboard. Message a public post author or search for a community contributor by name. Search returns names and account IDs only, and includes people with active public posts; it does not expose a private email directory. A short introduction creates a message request. Only its recipient can accept or decline. After acceptance, both people can send messages. Existing connections are reused, and declined requests cannot be repeatedly resent.
+Open **Connections** to browse or search verified members, including people who have not posted. Find people, My connections, Requests and Sent keep discovery and request decisions separate from chat. Names are discoverable by default; members can opt out in Profile. University and city remain hidden and unsearchable unless their owner enables sharing. Email addresses are never returned by the directory.
+
+Send a connection request with an optional note. Only the recipient can accept or decline; the sender can withdraw it. Accepted connections can message each other. Removing a connection makes its existing chat read-only and requires a new accepted request to resume messaging. Declined senders wait seven days before requesting again. The recipient may initiate a new request sooner.
+
+Open **Inbox** for Personal chats, Groups or Listings, each with search and pagination. Pending connection requests appear in Connections rather than the chat list.
 
 The Inbox also lists existing housing, rental and other listing-request conversations. Their original request decisions and date handling stay available under Requests. They remain distinct from accepted personal connections.
 
@@ -28,9 +32,9 @@ A participant can report a specific incoming message with a reason. The confirma
 
 ## Backend and deployment
 
-`server/social.php` implements the authenticated endpoints. The six new tables are `unify_conversations`, `unify_social_messages`, `unify_social_reads`, `unify_blocks`, `unify_notifications` and `unify_message_reports`. Private chat uses sequential per-thread message positions, separate from AI history. Messages are limited to 2,000 bytes; each conversation is capped at 10,000 messages. Reads return 50 messages with earlier/incremental pagination. Inbox and alerts return 30 rows per page. Listing conversations retain their existing 100-request listing limit.
+`server/social.php` and `server/network.php` implement the authenticated endpoints. The six new tables are `unify_conversations`, `unify_social_messages`, `unify_social_reads`, `unify_blocks`, `unify_notifications` and `unify_message_reports`. Private chat uses sequential per-thread message positions, separate from AI history. Messages are limited to 2,000 bytes; each conversation is capped at 10,000 messages. Reads return 50 messages with earlier/incremental pagination. Inbox and alerts return 30 rows per page. Listing conversations retain their existing 100-request listing limit.
 
-Writes use database transactions and row locks for connection creation, decisions, blocking and sending. Existing account, session, CSRF and origin checks apply. Per-account access is limited to 240 social operations per 15 minutes; the shared IP allowance is 6,000 to accommodate shared networks. Sending allows 60 per account and 600 per IP in that window. Introductions and reports have lower limits. The interface polls an open conversation every 12 seconds and alerts/list updates about every 36 seconds while the document is visible. This works on shared cPanel hosting without a separate socket server; it is not instant delivery or a scale/load-test claim.
+Writes use database transactions and row locks for connection creation, decisions, blocking and sending. Existing account, session, CSRF and origin checks apply. Per-account access is limited to 600 social operations per 15 minutes; the shared IP allowance is 12,000 to accommodate shared networks. Sending allows 60 per account and 600 per IP in that window. Introductions and reports have lower limits. The interface polls an open conversation every 3 seconds and alerts/list updates about every 12 seconds while the document is visible. This works on shared cPanel hosting without a separate socket server; it is not instant delivery or a scale/load-test claim.
 
 For an existing MariaDB database, import `server/mysql-social-upgrade.sql` into the Unify database **before** deploying the backend. It creates only the new tables and indexes, explicitly using `utf8mb4`. Existing records and private configuration are unchanged. Table creation is repeatable; the final index statements are intended for the initial upgrade only. A new/local installation uses `scripts/init-db.php` and `server/schema.sql`.
 
@@ -41,3 +45,11 @@ Deploy `social.php`, `community.php`, `index.php` and `lib.php` together, then t
 `node tests/integration.mjs` covers direct consent, outsider denial, ownership, Unicode, pagination, unread handling, blocks/unblocks, declined-request reuse prevention, message reports/moderation, replies/likes, self-alert suppression, notification read ownership, and joining/leaving/closing/deleting activity groups. Long-history fixtures are inserted only into the disposable test database, so pagination tests do not depend on bypassing production message limits.
 
 Browser checks use synthetic local accounts for acceptance, sending, blocking, report disclosure, notification history, activity chat entry, phone sizing and draft restoration. Physical phones, real mobile keyboards, assistive technology and multi-user load still need separate testing. Production checks must be recorded separately from local results.
+
+## Connections and photo upgrade
+
+Existing deployments with the social tables must import `server/mysql-network-upgrade.sql` once before the new backend. This additive migration creates `unify_network_settings` and `unify_profile_photos`, adds the request note, notification revision and message retry identifier, and creates the unique message retry index. It does not change runtime grants or remove existing records. Retrying a send with the same client identifier does not insert a duplicate message. Marking an individual notification read uses its revision so a newer update is not accidentally cleared.
+
+Profile photos are optional. The browser crops to 256 pixels; PHP GD validates and re-encodes JPEG/PNG/WebP input to JPEG, removing original metadata. Only the processed photo is stored in the database. Original uploads are not retained. The avatar endpoint requires a verified session and respects blocks and discoverability. Initials remain the fallback. Removing a photo deletes its stored bytes; database backup retention remains the operator's responsibility. The interface disables upload when GD is unavailable.
+
+UnifyAI receives a trusted guide to the services and their actual interaction rules. It does not receive private chats, connections, notification history or profile settings, and cannot perform writes on a user's behalf.

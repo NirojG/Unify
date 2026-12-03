@@ -43,11 +43,11 @@ Signed-in UnifyAI conversations are saved to the owner's account and can be reop
 
 ## Inbox and community updates
 
-Message a post author or find a public community contributor by name. An introduction requires the recipient's acceptance before ongoing chat. Activity hosts and people who have joined share a group conversation, with access revoked on leaving. Inbox also opens existing listing-request conversations. Non-forum posts support likes; forums retain upvotes/downvotes. Post authors can edit or delete from their cards, with a confirmation before deletion.
+Find verified members in Connections, including people who have not posted. Send an optional-note request; acceptance enables personal chat. Manage incoming and sent requests separately, withdraw requests or remove connections. Profile offers optional photos, discovery controls and opt-in university/city sharing. Activity hosts and people who have joined share a group conversation, with access revoked on leaving. Inbox separates Personal, Groups and Listings, with conversation search. Non-forum posts support likes; forums retain upvotes/downvotes. Post authors can edit or delete from their cards, with a confirmation before deletion.
 
 The mobile Inbox switches between list and chat views, keeps in-page drafts while switching, and leaves room for the composer. Notifications update in the application while it is open; they are not push notifications or email alerts. Private messages are stored on the server and are excluded from AI context. Blocking and selected-message reporting are available.
 
-See [Inbox, notification behavior and database migration](docs/inbox-notifications.md) for deployment, permissions, limits, retention boundaries and test coverage. Import the additive social migration before deploying this backend on an existing cPanel database.
+See [Inbox, notification behavior and database migration](docs/inbox-notifications.md) for deployment, permissions, limits, retention boundaries and test coverage. Import the additive social migration on older installations, then the one-time network upgrade before deploying this backend on an existing cPanel database.
 
 ## UnifyAI
 
@@ -65,7 +65,7 @@ A live institution connection requires an authorized API and account-linking imp
 
 ## Run locally
 
-Requirements: Node.js 20.19+ and PHP 8.2+ with PDO SQLite, cURL, and sessions for development. Production uses PDO MySQL and a configured mail service.
+Requirements: Node.js 20.19+ and PHP 8.2+ with PDO SQLite, cURL, GD, and sessions for development. Production uses PDO MySQL and a configured mail service.
 
 ```text
 node scripts/build.mjs

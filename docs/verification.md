@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 97 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
+`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 217 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
 
 Coverage includes email verification, single-use recovery links, session revocation, CSRF/origin checks, account ownership, rate limits, posts, private requests and follow-up messages, saved posts, RSVPs, overlapping rental dates, moderation, threaded replies, per-account voting, reply editing/removal, nesting limits, and authenticated academic previews.
 
@@ -82,3 +82,9 @@ The assistant still uses a bounded public-advert excerpt and existing public-sou
 - Local browser checks verified switching without page reload, preserving existing/new-chat drafts, browser Back restoration, title filtering, Escape dismissal, desktop collapse and responsive drawer layout at 390 pixels. Also restored a saved conversation inside the Jobs AI panel.
 - Deployed the focused AI frontend and chat-list backend update through cPanel File Manager. No database migration or credential changes were required. Live history loaded, title search returned matching results, and a saved conversation restored its two messages. Checked the live mobile drawer and compact toolbar.
 - Visual viewport sizing and safe-area handling were implemented for mobile keyboards; actual hardware keyboards, phone browser differences and screen readers still require physical-device checks. Drafts remain in page memory only and are cleared on account change or reload.
+
+## Connections release, 4 December 2026
+
+The disposable SQLite integration suite passes 217 checks, including verified-member discovery, privacy defaults and opt-out, shared-field search, literal wildcard escaping, optional connection notes, crossed requests, withdrawal, acceptance, removal and read-only history, message retry deduplication, notification filters/revisions, validated photo processing and blocked/unauthenticated avatar access. AI plain-text normalization passes 13 checks. Syntax checks cover 23 JavaScript scripts and 14 PHP files, with 73 publishable files reviewed for credentials and common secret patterns.
+
+Browser checks at phone width verified no document overflow, Connections cards, removal confirmation, reconnect/withdraw UI, sending and restoring a local personal conversation, group separation and notification filters. These used synthetic local data. Physical keyboards, assistive technology and multi-user load remain untested. Live deployment checks are recorded separately.
