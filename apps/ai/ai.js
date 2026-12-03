@@ -52,52 +52,128 @@ let history = [],
   controller = null,
   voiceInteraction = false;
 let threadId = "", historyOwner = "", savedThreads = [], moreThreads = false;
-function setThreadUrl(id) {
+let activeThreadTitle = "New conversation", historyQuery = "", historyListVersion = 0;
+let loadingChat = false, restoringChat = false, loadingThreadId = "", chatLoadVersion = 0, historyLoadController = null;
+const threadViews = new Map();
+const wideHistory = window.matchMedia("(min-width: 1000px)");
+let desktopHistoryOpen = true;
+const historySidebar = el("historySidebar");
+function isDesktopHistory() { return wideHistory.matches && !embedded; }
+function syncHistoryLayout() {
+  const desktop = isDesktopHistory();
+  if (desktop) {
+    if (el("historyDialog").open) el("historyDialog").close();
+    el("historyDock").append(historySidebar);
+    el("historyDock").hidden = !desktopHistoryOpen;
+  } else {
+    el("historyDock").hidden = true;
+    el("historyDialog").append(historySidebar);
+  }
+  el("openHistory").setAttribute("aria-expanded", String(desktop ? desktopHistoryOpen : el("historyDialog").open));
+  if (desktop) el("openHistory").removeAttribute("aria-haspopup");
+  else el("openHistory").setAttribute("aria-haspopup", "dialog");
+}
+function closeHistory(focus = false) {
+  if (isDesktopHistory()) desktopHistoryOpen = false;
+  else if (el("historyDialog").open) el("historyDialog").close();
+  syncHistoryLayout();
+  if (focus) el("openHistory").focus();
+}
+function closeHistoryDrawer() {
+  if (!isDesktopHistory()) closeHistory();
+}
+wideHistory.addEventListener("change", syncHistoryLayout);
+el("historyDialog").addEventListener("close", () => el("openHistory").setAttribute("aria-expanded", String(isDesktopHistory() && desktopHistoryOpen)));
+el("historyDialog").addEventListener("click", event => {
+  if (event.target !== el("historyDialog")) return;
+  const box = event.target.getBoundingClientRect();
+  if (event.clientX > box.right || event.clientX < box.left || event.clientY < box.top || event.clientY > box.bottom) closeHistory(true);
+});
+syncHistoryLayout();
+function setThreadUrl(id, push = false) {
   const url = new URL(location.href);
   if (id) url.searchParams.set("chat", id); else url.searchParams.delete("chat");
-  window.history.replaceState(null, "", url);
+  if (url.href !== location.href) window.history[push && !embedded ? "pushState" : "replaceState"](null, "", url);
   notifyParent({ type: "unify:thread", id });
 }
+function saveThreadView() {
+  threadViews.set(threadId || "new", {draft: input.value, scroll: el("conversation").scrollTop});
+}
+function historyGroup(timestamp) {
+  const date = new Date(Number(timestamp) * 1000), today = new Date();
+  const key = value => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  const week = new Date(today); week.setDate(today.getDate() - 7);
+  return key(date) === key(today) ? "Today" : key(date) === key(yesterday) ? "Yesterday" : key(date) >= key(week) ? "Previous 7 days" : "Earlier";
+}
 function renderHistory() {
-  for (const id of ["historyList", "historyDialogList"]) {
-    const list = el(id); list.replaceChildren();
-    for (const thread of savedThreads) {
-      const button = document.createElement("button");
-      button.type = "button"; button.className = "history-item";
-      button.setAttribute("aria-current", String(thread.id === threadId));
-      button.disabled = busy;
-      const title = document.createElement("span"); title.textContent = thread.title;
-      const date = document.createElement("small"); date.textContent = new Date(Number(thread.updated_at) * 1000).toLocaleDateString(undefined, {month: "short", day: "numeric"});
-      button.append(title, date); button.onclick = () => openSavedChat(thread.id); list.append(button);
-    }
+  const list = el("historyList"), focusedId = document.activeElement?.dataset?.threadId;
+  list.replaceChildren();let group = "";
+  for (const thread of savedThreads) {
+    const nextGroup = historyGroup(thread.updated_at);
+    if (nextGroup !== group) { const heading = document.createElement("h3"); heading.className = "history-date"; heading.textContent = nextGroup; list.append(heading); group = nextGroup; }
+    const button = document.createElement("button");
+    button.type = "button"; button.className = "history-item"; button.dataset.threadId = thread.id;
+    if (thread.id === threadId) button.setAttribute("aria-current", "page");
+    if (thread.id === loadingThreadId) button.classList.add("history-opening");
+    button.disabled = busy && !loadingChat; button.title = thread.title;
+    const title = document.createElement("span"); title.textContent = thread.title;
+    const date = document.createElement("small"); date.textContent = new Date(Number(thread.updated_at) * 1000).toLocaleDateString(undefined, {month: "short", day: "numeric"});
+    button.append(title, date); button.onclick = () => openSavedChat(thread.id); list.append(button);
+    if (focusedId === thread.id) button.focus({preventScroll:true});
   }
-  for (const id of ["moreHistory", "moreDialogHistory"]) el(id).hidden = !moreThreads;
-  const hint = !historyOwner ? "Sign in to save and revisit your chats." : savedThreads.length ? "Saved to your account." : "Your conversations will appear here.";
-  el("historyHint").textContent = hint; el("historyDialogHint").textContent = hint;
+  el("moreHistory").hidden = !moreThreads;
+  el("historyHint").textContent = !historyOwner ? "Sign in to save and revisit your chats." : savedThreads.length ? "" : historyQuery ? "No conversations match that title." : "Your conversations will appear here.";
   el("historySignIn").hidden = !!historyOwner;
+  el("historySearch").disabled = !historyOwner;
+  el("activeChatTitle").textContent = activeThreadTitle;
   el("chatMemory").textContent = historyOwner ? "Saved to your account · reopen anytime in History." : "Sign in to save your chats across visits.";
 }
 async function refreshHistory(append = false) {
-  if (!historyOwner) { renderHistory(); return; }
-  const data = await UnifyAccount.request("chat-list", {offset: append ? savedThreads.length : 0});
-  savedThreads = append ? [...savedThreads, ...data.threads.filter(t => !savedThreads.some(old => old.id === t.id))] : data.threads;
-  moreThreads = data.has_more; renderHistory();
-}
-async function openSavedChat(id) {
-  if (busy) return;
-  setBusy(true); status.textContent = "Opening conversation…";
+  const ticket = ++historyListVersion, owner = historyOwner, query = historyQuery;
+  if (!owner) { renderHistory(); return; }
+  el("historyList").setAttribute("aria-busy", "true");
   try {
-    const data = await UnifyAccount.request("chat-load", {thread_id: id});
-    threadId = id; history = []; messages.replaceChildren(); el("welcome").hidden = true;
+    const data = await UnifyAccount.request("chat-list", {offset: append ? savedThreads.length : 0, search: query});
+    if (ticket !== historyListVersion || owner !== historyOwner || query !== historyQuery) return;
+    savedThreads = append ? [...savedThreads, ...data.threads.filter(t => !savedThreads.some(old => old.id === t.id))] : data.threads;
+    moreThreads = data.has_more;
+    const active = savedThreads.find(thread => thread.id === threadId); if (active) activeThreadTitle = active.title;
+    renderHistory();
+  } finally { if (ticket === historyListVersion) el("historyList").setAttribute("aria-busy", "false"); }
+}
+async function openSavedChat(id, {navigate = true} = {}) {
+  if (busy && !loadingChat) return;
+  if (id === threadId && !loadingChat) { closeHistoryDrawer(); input.focus(); return; }
+  if (!loadingChat) saveThreadView();
+  const ticket = ++chatLoadVersion;
+  historyLoadController?.abort(); historyLoadController = new AbortController();
+  loadingChat = true; loadingThreadId = id; setBusy(true); renderHistory(); status.textContent = "Opening conversation…";
+  try {
+    const data = await UnifyAccount.request("chat-load", {thread_id: id}, historyLoadController.signal);
+    if (ticket !== chatLoadVersion) return;
+    threadId = id; activeThreadTitle = data.thread.title; history = []; messages.replaceChildren(); el("welcome").hidden = true;
+    restoringChat = true;
     for (const item of data.messages) {
       if (item.sender === "assistant") renderAssistant({...item, reply: item.text}); else addMessage("user", item.text);
       history.push({sender: item.sender, text: item.text});
     }
+    restoringChat = false;
     history = history.slice(-6); moduleName = data.messages.at(-1)?.category || "general";
-    input.value = ""; input.style.height = "auto"; setThreadUrl(id); renderHistory();
-    el("historyDialog").close(); status.textContent = "Conversation restored.";
-  } catch (error) { status.textContent = error.status === 404 ? "This conversation is not available for your account." : "Could not open this conversation. Please try again."; }
-  finally { setBusy(false); }
+    const view = threadViews.get(id);
+    input.value = view?.draft || ""; input.style.height = "auto"; input.dispatchEvent(new Event("input"));
+    setThreadUrl(id, navigate); renderHistory(); closeHistoryDrawer();
+    el("conversation").scrollTop = view?.scroll ?? el("conversation").scrollHeight;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      messages.animate([{opacity:.55,transform:"translateY(3px)"},{opacity:1,transform:"none"}],{duration:160,easing:"ease-out"});
+    status.textContent = "Conversation restored.";
+    if (!isDesktopHistory()) el("activeChatTitle").focus({preventScroll:true});
+  } catch (error) {
+    if (ticket !== chatLoadVersion || error.name === "AbortError") return;
+    status.textContent = error.status === 404 ? "This conversation is not available for your account." : "Could not open this conversation. Your current chat is still here.";
+  } finally {
+    if (ticket === chatLoadVersion) { restoringChat = false; loadingChat = false; loadingThreadId = ""; setBusy(false); renderHistory(); }
+  }
 }
 const recognitionClass =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -292,6 +368,7 @@ document.addEventListener("visibilitychange", scheduleIdeas);
 window.addEventListener("pageshow", scheduleIdeas);
 window.addEventListener("pagehide", () => clearInterval(welcomeTimer));
 function scrollToLatest() {
+  if (restoringChat) return;
   el("conversation").scrollTo({
     top: el("conversation").scrollHeight,
     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -370,11 +447,12 @@ function setBusy(value) {
   el("send").disabled = value;
   el("voice").disabled = value;
   el("newChat").disabled = value;
+  el("sidebarNewChat").disabled = value;
   document
     .querySelectorAll("[data-prompt],.response-actions button")
     .forEach((button) => (button.disabled = value));
   messages.setAttribute("aria-busy", String(value));
-  document.querySelectorAll(".history-item,.history-more").forEach(button => button.disabled = value);
+  document.querySelectorAll(".history-item,.history-more").forEach(button => button.disabled = value && !loadingChat);
 }
 async function send(text) {
   text = text.trim();
@@ -415,6 +493,7 @@ async function send(text) {
     pending.remove();
     renderAssistant(data);
     if (data.saved && data.thread_id) {
+      if (!threadId) activeThreadTitle = [...text].slice(0, 60).join("");
       threadId = data.thread_id;
       setThreadUrl(threadId);
       await refreshHistory().catch(() => { status.textContent = "Reply saved. History list could not refresh."; });
@@ -474,33 +553,61 @@ input.addEventListener("keydown", (event) => {
     send(input.value);
   }
 });
-el("newChat").onclick = () => {
+function startNewChat({restoreDraft = false, navigate = true} = {}) {
   if (busy) return;
+  const previous = restoreDraft ? threadViews.get("new") : null;
+  saveThreadView();
   history = [];
   threadId = "";
-  setThreadUrl("");
+  activeThreadTitle = "New conversation";
+  if (!restoreDraft) threadViews.delete("new");
+  setThreadUrl("", navigate);
+  closeHistoryDrawer();
   renderHistory();
   moduleName = "general";
   messages.replaceChildren();
   el("welcome").hidden = false;
   rotateWelcome();
   status.textContent = "New conversation started.";
-  el("conversation").scrollTop = 0;
-  input.value = "";
+  el("conversation").scrollTop = previous?.scroll || 0;
+  input.value = previous?.draft || "";
   input.style.height = "auto";
+  input.dispatchEvent(new Event("input"));
   window.speechSynthesis?.cancel();
   input.focus();
+}
+el("newChat").onclick = () => startNewChat();
+el("sidebarNewChat").onclick = () => el("newChat").click();
+el("openHistory").onclick = () => {
+  if (isDesktopHistory()) { desktopHistoryOpen = !desktopHistoryOpen; syncHistoryLayout(); }
+  else { if (!el("historyDialog").open) el("historyDialog").showModal(); syncHistoryLayout(); el("closeHistory").focus(); }
+  if ((!isDesktopHistory() || desktopHistoryOpen) && historyOwner) refreshHistory().catch(() => { el("historyHint").textContent = "Could not refresh history. Try opening it again."; });
 };
-el("openHistory").onclick = () => { el("historyDialog").showModal(); if (!busy) refreshHistory().catch(() => { el("historyDialogHint").textContent = "Could not load history. Close and reopen to retry."; }); };
-el("closeHistory").onclick = () => el("historyDialog").close();
-for (const id of ["moreHistory", "moreDialogHistory"]) el(id).onclick = async () => {
-  if (busy) return; setBusy(true);
-  try { await refreshHistory(true); } catch { status.textContent = "Could not load more conversations."; } finally { setBusy(false); }
+el("closeHistory").onclick = () => closeHistory(true);
+el("moreHistory").onclick = async () => {
+  if (busy) return; el("moreHistory").disabled = true;
+  try { await refreshHistory(true); } catch { el("historyHint").textContent = "Could not load more conversations. Try again."; } finally { el("moreHistory").disabled = false; }
 };
+let historySearchTimer;
+el("historySearch").addEventListener("input", () => {
+  clearTimeout(historySearchTimer); historyQuery = el("historySearch").value.trim(); historyListVersion++;
+  historySearchTimer = setTimeout(() => refreshHistory().catch(() => { el("historyHint").textContent = "Search is unavailable. Try again."; }), 300);
+});
+window.addEventListener("popstate", () => {
+  const id = new URL(location.href).searchParams.get("chat");
+  if (busy && !loadingChat) { setThreadUrl(threadId); return; }
+  if (historyOwner && /^[a-f0-9]{32}$/.test(id || "")) openSavedChat(id, {navigate:false});
+  else if (!id) {
+    if (loadingChat) { chatLoadVersion++; historyLoadController?.abort(); loadingChat = false; loadingThreadId = ""; setBusy(false); }
+    startNewChat({restoreDraft:true,navigate:false});
+  }
+});
 async function syncHistoryAccount() {
   const data = await UnifyAccount.session(); const owner = data.user?.id || "";
   if (owner !== historyOwner) {
     historyOwner = owner; threadId = ""; history = []; savedThreads = []; moreThreads = false;
+    threadViews.clear(); historyListVersion++; chatLoadVersion++; historyLoadController?.abort(); loadingChat = false; loadingThreadId = ""; activeThreadTitle = "New conversation";
+    historyQuery = ""; el("historySearch").value = ""; input.value = "";
     messages.replaceChildren(); el("welcome").hidden = false;
   }
   await refreshHistory();
@@ -509,7 +616,7 @@ setBusy(true);
 syncHistoryAccount().then(async () => {
   const requested = new URL(location.href).searchParams.get("chat");
   setBusy(false);
-  if (historyOwner && /^[a-f0-9]{32}$/.test(requested || "")) await openSavedChat(requested);
+  if (historyOwner && /^[a-f0-9]{32}$/.test(requested || "")) await openSavedChat(requested, {navigate:false});
 }).catch(() => { status.textContent = "Account history is unavailable. Refresh before continuing."; }).finally(() => { setBusy(false); notifyParent({ type: "unify:ready" }); });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !busy) syncHistoryAccount().catch(() => { status.textContent = "Could not refresh account history."; });
@@ -580,3 +687,15 @@ window.addEventListener("message", (event) => {
 if (embedded) document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !el("historyDialog").open) notifyParent({ type: "unify:close" });
 });
+
+// Visual viewport sizing keeps the composer within the visible phone screen when a keyboard opens.
+function updatePhoneViewport() {
+  if (window.visualViewport && window.matchMedia("(max-width: 999px)").matches)
+    document.documentElement.style.setProperty("--ai-viewport-height", window.visualViewport.height + "px");
+  else document.documentElement.style.removeProperty("--ai-viewport-height");
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 160) + "px";
+}
+window.visualViewport?.addEventListener("resize", updatePhoneViewport);
+window.addEventListener("resize", updatePhoneViewport);
+updatePhoneViewport();
