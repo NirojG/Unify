@@ -44,11 +44,15 @@ function unify_assistant(array $body): array {
     foreach($history as$item){if(!is_array($item)||!in_array($item['sender']??'',['user','assistant'],true)||!is_string($item['text']??null)||strlen($item['text'])>4000)unify_fail(422,'Invalid conversation history.');$messages[]=['role'=>$item['sender']==='user'?'user':'assistant','content'=>$item['text']];}
     $messages[]=['role'=>'user','content'=>$message];
     $payload=['model'=>$ai['model']??'openai/gpt-oss-120b','messages'=>$messages,'response_format'=>['type'=>'json_object'],'temperature'=>0.3,'max_completion_tokens'=>1200];
+    if(in_array($payload['model'],['openai/gpt-oss-120b','openai/gpt-oss-20b'],true)){
+        $payload['reasoning_effort']='low';$payload['include_reasoning']=false;$payload['max_completion_tokens']=2048;
+        $payload['response_format']=['type'=>'json_schema','json_schema'=>['name'=>'unify_reply','strict'=>true,'schema'=>['type'=>'object','properties'=>['reply'=>['type'=>'string'],'category'=>['type'=>'string'],'suggested_actions'=>['type'=>'array','items'=>['type'=>'string']]],'required'=>['reply','category','suggested_actions'],'additionalProperties'=>false]]];
+    }
     $ch=curl_init('https://api.groq.com/openai/v1/chat/completions');
     if(!empty($ai['ca_bundle']))curl_setopt($ch,CURLOPT_CAINFO,$ai['ca_bundle']);
     curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Content-Type: application/json','Authorization: Bearer '.$ai['api_key']],CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>25,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS]);
     $raw=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
-    if($raw===false||$status!==200||strlen($raw)>200000)unify_fail(503,'UnifyAI is temporarily unavailable. Please try again shortly.');
+    if($raw===false||$status!==200||strlen($raw)>200000){$failure=json_decode($raw?:'{}',true);$code=$failure['error']['code']??'unknown';if(!is_string($code)||!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$code))$code='unknown';error_log('Unify AI provider failure: status '.(int)$status.' code '.$code);unify_fail(503,'UnifyAI is temporarily unavailable. Please try again shortly.');}
     $decoded=json_decode($raw,true,32,JSON_THROW_ON_ERROR);$content=$decoded['choices'][0]['message']['content']??'';if(!is_string($content))throw new RuntimeException('Invalid reply.');
     $answer=json_decode($content,true,16,JSON_THROW_ON_ERROR);if(!is_array($answer)||!is_string($answer['reply']??null)||strlen($answer['reply'])>20000)throw new RuntimeException('Invalid reply.');
     $actions=is_array($answer['suggested_actions']??null)?array_values(array_filter($answer['suggested_actions'],fn($value)=>is_string($value)&&strlen($value)<=200)):[];

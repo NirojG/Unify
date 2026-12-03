@@ -3,7 +3,7 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli')exit(1);
 require dirname(__DIR__).'/server/lib.php';
 $db=unify_db();$schema=file_get_contents(dirname(__DIR__).'/server/schema.sql');
-foreach(explode(';',$schema)as$query){if(trim($query)!=='')$db->exec($query);}
+foreach(explode(';',$schema)as$query){if(trim($query)!==''){$suffix=$db->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'&&preg_match('/CREATE TABLE/i',$query)?' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci':'';$db->exec($query.$suffix);}}
 // Additive upgrade for databases created before threaded replies were introduced.
 $commentColumns=['parent_id'=>"VARCHAR(32) NOT NULL DEFAULT ''",'updated_at'=>'BIGINT NOT NULL DEFAULT 0','deleted'=>'INTEGER NOT NULL DEFAULT 0'];
 foreach($commentColumns as$column=>$definition){

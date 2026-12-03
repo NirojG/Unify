@@ -52,5 +52,6 @@ function unify_chat(array $body): array {
             $db->commit();
         }catch(Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         return [...$answer,'thread_id'=>$id,'saved'=>true];
-    }finally{if($locked)unify_sql('UPDATE unify_ai_threads SET busy_until=0 WHERE id=? AND user_id=?',[$id,$user['id']]);}
+    }catch(Throwable $error){if(!$error instanceof UnifyError){$trace=array_map(fn($frame)=>basename($frame['file']??'unknown').':'.($frame['line']??0),array_slice($error->getTrace(),0,4));error_log('Unify chat internal failure: '.get_class($error).' code '.$error->getCode().' driver '.($error instanceof PDOException?($error->errorInfo[1]??0):0).' trace '.implode(',',$trace));}throw $error;}
+    finally{if($locked)unify_sql('UPDATE unify_ai_threads SET busy_until=0 WHERE id=? AND user_id=?',[$id,$user['id']]);}
 }

@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 96 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
+`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 97 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
 
 Coverage includes email verification, single-use recovery links, session revocation, CSRF/origin checks, account ownership, rate limits, posts, private requests and follow-up messages, saved posts, RSVPs, overlapping rental dates, moderation, threaded replies, per-account voting, reply editing/removal, nesting limits, and authenticated academic previews.
 
@@ -46,5 +46,8 @@ The academic integration is an example-data preview, not a live university conne
 - Configured the Google web client with the live callback, storing credentials only in ignored local configuration and the server's private configuration outside the website root. Confirmed the uploaded file has owner-only `0600` permissions.
 - Verified the live Google account chooser and consent screen request only `openid email profile`. After the owner approved consent, the Team Unify account reached the dashboard and account profile; its signed-in session survived a page reload.
 - Confirmed Google still lists the app as Testing and disables publishing until branding configuration is completed. Homepage and privacy-policy links are currently empty. Public Google sign-in release and testing with a separate account remain pending.
+- Added the two AI conversation tables on the live host. Corrected their inherited Latin-1 encoding to `utf8mb4`, preserving the existing messages.
+- Verified a provider-backed saved conversation, reopening after reload, continuation with an emoji in the user's message, and restoration of the resulting messages and community source link after another reload. Cross-account restrictions and separate-session restoration passed the local integration suite.
+- Checked the live saved-chat notice, simpler profile form, header sign-out, rotating practical suggestions with academic chips last, and revised landing-page wording. Actual device and screen-reader testing remains outstanding.
 
 Still to verify: an Actions run publishing to the relocated host, real email delivery and recovery, public Google sign-in with a separate account, and authenticated community operations with separate live accounts. Local integration tests do not establish that these production paths have passed.

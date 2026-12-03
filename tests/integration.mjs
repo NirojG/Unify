@@ -551,6 +551,8 @@ try {
   const returningOwner = new Client(); await returningOwner.call("session");
   await returningOwner.call("login", {email: "owner@example.test", password});
   check((await returningOwner.call("chat-load", {thread_id: savedChat})).data.messages.length === 4, "Owner can restore history in a separate signed-in session");
+  const unicodeChat = await owner.call("chat", {message: "Show my grades 🌍 — kiitos"});
+  check(unicodeChat.status === 200 && (await owner.call("chat-load", {thread_id: unicodeChat.data.thread_id})).data.messages[0].text === "Show my grades 🌍 — kiitos", "Saved conversations retain Unicode and emoji");
   check(
     scheduleReply.status === 200 &&
       scheduleReply.data.sources[0].url === "/dashboard.html#studies",
