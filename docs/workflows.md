@@ -4,7 +4,7 @@
 
 The jobs interface displays collected opportunities and lets visitors search, filter, sort, paginate, and save jobs in their browser. Its assistant panel opens UnifyAI.
 
-The new public read-only jobs adapter reads the existing jobs database. Collection and signed imports remain in the separate private pipeline, whose deployment and scheduling must be verified before a server move.
+The public read-only jobs adapter reads the jobs tables. The recovered private collector uses GitHub Actions every six hours and sends signed HTTPS imports to the relocated host. Quick collection is limited to four minutes and 25 qualifying additions per run. It keeps the published full snapshot and skips already known jobs. Complete snapshot replacement remains a separately confirmed manual workflow. The new host's signature and replay checks passed; a completed Actions run against that host still needs verification.
 
 ## UnifyAI
 

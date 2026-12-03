@@ -9,4 +9,4 @@
 7. Take a final backup, coordinate the switch, and verify both services after the move. Keep a rollback copy until the replacement is confirmed.
 8. Revoke access on the retiring host and rotate credentials after the transfer.
 
-No server deployment or domain changes are performed by this repository.
+The current deployment has been moved to the new cPanel host. Private configuration and the jobs import service are managed separately from the public package. Confirm email delivery, OAuth, authenticated workflows, and a completed collection run before decommissioning the old host.

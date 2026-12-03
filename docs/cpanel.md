@@ -48,7 +48,7 @@ Database exports, existing live APIs, configuration, local mail, test accounts, 
 
    The command creates tables and indexes and applies additive reply-thread upgrades. Back up an existing database before an upgrade. It can be run again without dropping data. If shell access is unavailable, import `server/schema.sql` with phpMyAdmin for a new database; ask the host to run the migration helper when upgrading an existing one.
 
-4. Configure a separate private jobs-reader file with `dsn`, `db_user`, and `db_password` for the existing jobs database. Set `jobs_config` in the private account configuration to its path. A read-only database account is recommended. The reader does not import, update, or collect jobs.
+4. Configure a private jobs-reader file with `dsn`, `db_user`, and `db_password` for the jobs tables. Set `jobs_config` in the private account configuration to its path. A read-only database account is recommended where available. Jobs and community tables have distinct names and can also share the newly created Unify database. The reader does not import, update, or collect jobs.
 5. Copy `server/ai-config.example.php` outside the document root, configure the provider key, and point `ai_config` at it. Set an appropriate daily request cap. Keep the key server-side.
 6. Configure PHP email delivery and the sender's domain records through the host. Test actual receipt, including spam-folder behavior, before opening registration to users. File-based mail is restricted to the loopback development server and cannot be used in production.
 7. Leave `allow_loopback_http` disabled in production. Enable cPanel's HTTPS enforcement for the chosen domain.
@@ -67,7 +67,9 @@ See [Google's web-server OAuth guide](https://developers.google.com/identity/pro
 
 ## Preserve the jobs collection pipeline
 
-The database reader can serve the restored jobs snapshot. New collection, signed imports, and their scheduling remain part of the pre-existing private pipeline. Its collector and scheduler source were not present in the exported folder. Recover them from the old host or original project and verify them independently before retiring that server. This repository does not enable a new collection schedule.
+The original collector and scheduler were recovered from a separate private repository. Its existing six-hour quick-collection workflow now targets the relocated server. The private import service validates HMAC signatures, timestamps, replay nonces, and job records before publishing additions. It remains outside this public package. Keep its configuration outside every document root and its shared signing key in Actions Secrets. Actions needs the import key, not database credentials. Verify one completed workflow run against the new host before retiring the old server.
+
+If the account-wide PHP default is older than 8.2, use the host's supported per-directory handler for the Unify backend only. Do not change the default for unrelated sites. On the current CloudLinux host, a backend-local `.htaccess` selects PHP 8.3 and supplies the private configuration path through `SetEnv`. Verify this on the actual host; handler names and environment support vary. See [CloudLinux's directory handler instructions](https://cloudlinux.zendesk.com/hc/en-us/articles/115004537805-Different-PHP-versions-per-directories-using-mod-lsapi).
 
 ## Academic preview
 

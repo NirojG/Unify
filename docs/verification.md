@@ -32,4 +32,16 @@ A small request using the existing privately stored provider credential returned
 
 Live Google sign-in is not verified without the application's OAuth client configuration. Local verification emails go to a private test inbox, so production mail delivery remains a staging check. Automated integration tests use SQLite; target-host MySQL/MariaDB and Apache/cPanel configuration still require staging verification. Browser speech support and microphone permissions vary by browser and device.
 
-The academic integration is an example-data preview, not a live university connection. The existing jobs collector and scheduler were absent from the export and need separate recovery. No production deployment or domain change has been performed.
+The academic integration is an example-data preview, not a live university connection.
+
+## cPanel checks on 3 December 2026
+
+- Imported 12 application tables into MariaDB and restored the separate jobs tables without drop-table or database-selection statements.
+- Configured PHP 8.3 for the Unify backend directory while preserving the hosting account's default for other sites.
+- Verified live community reads and 75 published job opportunities.
+- Verified a real AI response retrieving a Rovaniemi job and its original source link from the live jobs database.
+- Migrated private configuration outside the website root and restricted the configured PHP files to owner-only access.
+- Checked the signed import endpoint: GET rejected with 405, a valid signed non-publishing probe reached validation with 422, and reuse of its nonce was rejected with 409. No job snapshot was replaced by these probes.
+- Recovered the private collector, passed 49 offline tests, and checked the migrated workflow YAML, endpoint settings, permissions, and unchanged six-hour schedule.
+
+Still to verify: an Actions run publishing to the relocated host, real email delivery and recovery, Google OAuth, and authenticated community operations with separate live accounts. Local integration tests do not establish that these production paths have passed.

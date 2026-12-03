@@ -89,11 +89,11 @@ Run the build and package commands locally. Upload only the generated `public` d
 
 The package includes the landing page at `/`, dashboard at `/dashboard.html`, Jobs at `/jobs/`, AI at `/ai/`, and the new credential-free PHP services at `/auth/`.
 
-Follow [the cPanel deployment guide](docs/cpanel.md). Production mail, OAuth, MySQL/MariaDB, and Apache headers require verification on the target host before launch. This repository has not been deployed to the production server.
+Follow [the cPanel deployment guide](docs/cpanel.md). The application is deployed at [Unify](https://unify.nirojgautam.com.np/). MariaDB community reads, the restored jobs feed, and AI retrieval have been checked on the host. Production email delivery, Google sign-in, and authenticated community actions still need live verification. See [verification notes](docs/verification.md) for the limits of these checks.
 
 ### Existing jobs collection
 
-The new jobs reader supports the existing database structure. A private local restore was used to verify the published snapshot. The existing collector, signed import service, and scheduler remain outside the public package. Their collector/scheduler source was absent from the export and must be recovered from the old host or original project before retiring it.
+The jobs reader supports the existing database structure. The original collector was recovered from its separate private repository and its signed import service migrated to the new host. Its existing six-hour Actions schedule now targets that host. Quick runs add up to 25 qualifying jobs within a four-minute collection budget; they do not represent a complete crawl or an instant feed. Collector source, import credentials, raw snapshots, and configured services stay outside this public repository.
 
 The existing hosted addresses are [UnifyJobs](https://unifyjobs.ghanti.org/) and [UnifyAI](https://unify.ghanti.org/). They do not automatically receive these local repository changes.
 
