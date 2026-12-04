@@ -7,7 +7,7 @@
   panel.id = "unify-assistant";
   panel.className = "unify-assistant";
   panel.setAttribute("aria-labelledby", "unify-assistant-title");
-  panel.innerHTML = `<header class="unify-assistant-heading"><div><strong id="unify-assistant-title">UnifyAI</strong><small>Ask without leaving your page</small></div><a class="unify-assistant-full" target="_blank" rel="noopener" aria-label="Open full UnifyAI">Open full chat</a><button type="button" class="unify-assistant-close" aria-label="Close UnifyAI">\u00d7</button></header><p class="unify-assistant-context" role="status">Your page stays right here.</p><iframe title="UnifyAI compact chat" referrerpolicy="same-origin"></iframe>`;
+  panel.innerHTML = `<header class="unify-assistant-heading"><div><strong id="unify-assistant-title">UnifyAI</strong></div><a class="unify-assistant-full" target="_blank" rel="noopener" aria-label="Open full UnifyAI">Open full chat</a><button type="button" class="unify-assistant-close" aria-label="Close UnifyAI">\u00d7</button></header><p class="unify-assistant-context" role="status" hidden></p><iframe title="UnifyAI compact chat" referrerpolicy="same-origin"></iframe>`;
   const launcher = document.createElement("button");
   launcher.type = "button";
   launcher.className = "unify-assistant-launcher";
@@ -35,6 +35,7 @@
       while (new TextEncoder().encode(characters.join("")).length > 3800) characters.pop();
       pending = { title: selection.title, prompt: characters.join("") };
       context.textContent = "Question ready to review: " + selection.title;
+      context.hidden = false;
     }
     if (!frame.getAttribute("src")) {
       const url = new URL(ai); url.searchParams.set("embed", "service"); frame.src = url.href;
@@ -60,7 +61,7 @@
     if (event.source !== frame.contentWindow || event.origin !== ai.origin) return;
     if (event.data?.type === "unify:ready") { ready = true; deliverContext(); }
     if (event.data?.type === "unify:close") close();
-    if (event.data?.type === "unify:context-busy") context.textContent = "Finish the current reply, then choose the listing again.";
+    if (event.data?.type === "unify:context-busy") { context.textContent = "Finish the current reply, then choose the listing again."; context.hidden = false; }
     if (event.data?.type === "unify:thread") {
       const url = new URL(ai);
       if (/^[a-f0-9]{32}$/.test(event.data.id || "")) url.searchParams.set("chat", event.data.id);

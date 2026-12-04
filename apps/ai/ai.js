@@ -1,6 +1,21 @@
 "use strict";
 const embedded = window.parent !== window && new URLSearchParams(location.search).get("embed") === "service";
 if (embedded) document.body.classList.add("ai-embedded");
+// Keep app navigation out of the floating chat, including links added later
+// to replies or the signed-out history drawer. In-page chat anchors stay local.
+if (embedded) {
+  const outsideChat = (event) => {
+    const link = event.target.closest?.("a[href]");
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin === location.origin && url.pathname === location.pathname && url.search === location.search && url.hash) return;
+    if (!["http:", "https:"].includes(url.protocol)) { event.preventDefault(); return; }
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  };
+  document.addEventListener("click", outsideChat, true);
+  document.addEventListener("auxclick", outsideChat, true);
+}
 const notifyParent = (data) => { if (embedded) parent.postMessage(data, location.origin); };
 // A brief first-visit welcome; returning visits keep the chat immediately usable.
 (() => {

@@ -660,3 +660,8 @@ html,body { height: var(--ai-viewport-height,100dvh); }
   .ai-embedded .ai-header .new-chat { min-height: 40px; }
   .conversation-titlebar { font-size: .72rem; }
 }
+
+/* The compact assistant exposes chat controls, not site navigation. */
+body.ai-embedded .ai-header [data-account-link],
+body.ai-embedded .ai-header [data-signout],
+body.ai-embedded .sidebar-footer { display: none; }
