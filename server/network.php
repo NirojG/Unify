@@ -43,8 +43,31 @@ function unify_network_relationship(?array $row,string $uid): array {
     return ['id'=>$row['id'],'state'=>$state,'direction'=>$incoming?'received':'sent','can_connect'=>$can,'can_message'=>$state==='accepted'];
 }
 function unify_network_settings(string $uid): array {
-    $settings=unify_sql('SELECT discoverable,show_university,show_city FROM unify_network_settings WHERE user_id=?',[$uid])->fetch();
-    return $settings?array_map(fn($value)=>(bool)$value,$settings):['discoverable'=>true,'show_university'=>false,'show_city'=>false];
+    $settings=unify_sql('SELECT discoverable,show_university,show_city,email_requests FROM unify_network_settings WHERE user_id=?',[$uid])->fetch();
+    return $settings?array_map(fn($value)=>(bool)$value,$settings):['discoverable'=>true,'show_university'=>false,'show_city'=>false,'email_requests'=>true];
+}
+function unify_connection_email(string $sender,string $recipient,string $thread): void {
+    try{
+        // Claim delivery under the recipient lock. Repeated, crossed and resent
+        // requests cannot trigger duplicate mail or evade recipient limits.
+        $address=unify_social_atomic(function()use($sender,$recipient,$thread){
+            $user=unify_sql('SELECT email,verified FROM unify_users WHERE id=?'.unify_social_lock(),[$recipient])->fetch();
+            if(!$user||(int)$user['verified']!==1||!unify_network_settings($recipient)['email_requests']||unify_blocked($sender,$recipient))return null;
+            if(!unify_sql("SELECT id FROM unify_conversations WHERE id=? AND requester_id=? AND recipient_id=? AND state='pending'",[$thread,$sender,$recipient])->fetchColumn())return null;
+            $now=time();$last=(int)unify_sql('SELECT attempted_at FROM unify_connection_mail WHERE sender_id=? AND recipient_id=?',[$sender,$recipient])->fetchColumn();
+            if($last>$now-86400)return null;
+            $day=(int)unify_sql('SELECT COUNT(*) FROM unify_connection_mail WHERE recipient_id=? AND attempted_at>?',[$recipient,$now-86400])->fetchColumn();
+            $hour=(int)unify_sql('SELECT COUNT(*) FROM unify_connection_mail WHERE recipient_id=? AND attempted_at>?',[$recipient,$now-3600])->fetchColumn();
+            if($day>=20||$hour>=5)return null;
+            $sql='INSERT INTO unify_connection_mail(sender_id,recipient_id,attempted_at) VALUES(?,?,?)';
+            $sql.=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' ON DUPLICATE KEY UPDATE attempted_at=VALUES(attempted_at)':' ON CONFLICT(sender_id,recipient_id) DO UPDATE SET attempted_at=excluded.attempted_at';
+            unify_sql($sql,[$sender,$recipient,$now]);return $user['email'];
+        });
+        if(!$address||!unify_network_settings($recipient)['email_requests'])return;
+        $base=rtrim(unify_config()['base_url'],'/');
+        $message="Hello,\n\nYou have a new connection request on Unify.\n\nView request:\n".$base."/dashboard.html?connections=received#connections\n\nSign in to your Unify account to review it. You can accept or decline there.\n\nManage connection-request emails in My account > Email notifications:\n".$base."/dashboard.html#profile\n\nIf you no longer want these emails, turn off connection-request emails in your account.\nUnify\n";
+        unify_mail_message($address,'You have a new connection request on Unify',$message);
+    }catch(Throwable){error_log('Unify connection email delivery failed; in-app request is retained.');}
 }
 function unify_network_person(array $row,string $uid): array {
     $connection=empty($row['connection_id'])?null:['id'=>$row['connection_id'],'requester_id'=>$row['requester_id'],'recipient_id'=>$row['recipient_id'],'state'=>$row['connection_state'],'updated_at'=>$row['connection_updated']];
@@ -71,9 +94,11 @@ function unify_network_dispatch(string $action,array $body): void {
         if(isset($body['settings'])){
             $values=$body['settings'];if(!is_array($values))unify_fail(422,'Invalid privacy settings.');
             foreach(['discoverable','show_university','show_city']as$key)if(!is_bool($values[$key]??null))unify_fail(422,'Invalid privacy setting.');
-            $sql='INSERT INTO unify_network_settings(user_id,discoverable,show_university,show_city,updated_at) VALUES(?,?,?,?,?)';
-            $sql.=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' ON DUPLICATE KEY UPDATE discoverable=VALUES(discoverable),show_university=VALUES(show_university),show_city=VALUES(show_city),updated_at=VALUES(updated_at)':' ON CONFLICT(user_id) DO UPDATE SET discoverable=excluded.discoverable,show_university=excluded.show_university,show_city=excluded.show_city,updated_at=excluded.updated_at';
-            unify_sql($sql,[$uid,(int)$values['discoverable'],(int)$values['show_university'],(int)$values['show_city'],time()]);
+            if(isset($values['email_requests'])&&!is_bool($values['email_requests']))unify_fail(422,'Invalid email setting.');
+            $email=$values['email_requests']??unify_network_settings($uid)['email_requests'];
+            $sql='INSERT INTO unify_network_settings(user_id,discoverable,show_university,show_city,email_requests,updated_at) VALUES(?,?,?,?,?,?)';
+            $sql.=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' ON DUPLICATE KEY UPDATE discoverable=VALUES(discoverable),show_university=VALUES(show_university),show_city=VALUES(show_city),email_requests=VALUES(email_requests),updated_at=VALUES(updated_at)':' ON CONFLICT(user_id) DO UPDATE SET discoverable=excluded.discoverable,show_university=excluded.show_university,show_city=excluded.show_city,email_requests=excluded.email_requests,updated_at=excluded.updated_at';
+            unify_sql($sql,[$uid,(int)$values['discoverable'],(int)$values['show_university'],(int)$values['show_city'],(int)$email,time()]);
         }
         unify_json(['settings'=>unify_network_settings($uid),'photo_version'=>(int)unify_sql('SELECT updated_at FROM unify_profile_photos WHERE user_id=?',[$uid])->fetchColumn(),'photo_supported'=>function_exists('getimagesizefromstring')]);
     }
@@ -142,7 +167,9 @@ function unify_network_dispatch(string $action,array $body): void {
             if($note!=='')unify_social_append(['id'=>$id,'kind'=>'direct','requester_id'=>$uid,'recipient_id'=>$target,'state'=>'pending'],$uid,$note);
             else unify_notify($target,$uid,'connection',$id,'New connection request');
             return ['id'=>$id,'state'=>'pending','created'=>true];
-        });unify_json($result);
+        });
+        if($result['created'])unify_connection_email($uid,$target,$result['id']);
+        unify_json($result);
     }
     if(in_array($action,['connection-cancel','connection-remove'],true)){
         $id=unify_id($body);

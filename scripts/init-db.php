@@ -12,7 +12,7 @@ foreach($commentColumns as$column=>$definition){
  if(!$exists)$db->exec("ALTER TABLE unify_comments ADD COLUMN $column $definition");
 }
 // Additive upgrades for existing network databases.
-foreach(['unify_social_messages'=>['client_id'=>'VARCHAR(32) NULL'],'unify_notifications'=>['revision'=>'BIGINT NOT NULL DEFAULT 1'],'unify_conversations'=>['request_note'=>"VARCHAR(2000) NOT NULL DEFAULT ''"]]as$table=>$columns){
+foreach(['unify_network_settings'=>['email_requests'=>'INTEGER NOT NULL DEFAULT 1'],'unify_social_messages'=>['client_id'=>'VARCHAR(32) NULL'],'unify_notifications'=>['revision'=>'BIGINT NOT NULL DEFAULT 1'],'unify_conversations'=>['request_note'=>"VARCHAR(2000) NOT NULL DEFAULT ''"]]as$table=>$columns){
  foreach($columns as$column=>$definition){
   if($db->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite')$exists=in_array($column,array_column($db->query("PRAGMA table_info($table)")->fetchAll(),'name'),true);
   else{$statement=$db->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');$statement->execute([$table,$column]);$exists=(bool)$statement->fetchColumn();}
@@ -20,6 +20,7 @@ foreach(['unify_social_messages'=>['client_id'=>'VARCHAR(32) NULL'],'unify_notif
  }
 }
 $indexes=[
+ 'unify_connection_mail_recipient'=>['unify_connection_mail','recipient_id,attempted_at'],
  'unify_social_client'=>['unify_social_messages','user_id,client_id',true],
  'unify_notifications_owner'=>['unify_notifications','user_id,read_at,created_at'],
  'unify_conversations_sender'=>['unify_conversations','requester_id,updated_at'],

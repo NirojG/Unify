@@ -110,13 +110,18 @@ function unify_deliver(array $user, string $purpose): void {
     $link=$c['base_url'].'/auth.html?flow='.$purpose.'#token='.$raw;
     $subject=$purpose==='verify'?'Verify your Unify email':'Reset your Unify password';
     $message="Hello,\n\n".($purpose==='verify'?'Verify your email to finish creating your Unify account.':'Use this link to choose a new Unify password.')."\n\n".$link."\n\nIf you did not request this, you can ignore this message.\nUnify\n";
+    unify_mail_message($user['email'],$subject,$message);
+}
+function unify_mail_message(string $recipient,string $subject,string $message): void {
+    $c=unify_config();
+    if(!filter_var($recipient,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$recipient.$subject))throw new RuntimeException('Invalid mail headers.');
     if (($c['mail_transport'] ?? 'mail') === 'file') {
         if (!(($c['allow_loopback_http'] ?? false) && PHP_SAPI==='cli-server' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'],true))) throw new RuntimeException('Local mail is disabled.');
         $directory=$c['mail_directory'] ?? ''; if (!is_dir($directory)) throw new RuntimeException('Mail directory missing.');
-        if (file_put_contents($directory.'/'.bin2hex(random_bytes(12)).'.json',json_encode(['to'=>$user['email'],'subject'=>$subject,'body'=>$message],JSON_THROW_ON_ERROR),LOCK_EX)===false) throw new RuntimeException('Local mail failed.');
+        if (file_put_contents($directory.'/'.bin2hex(random_bytes(12)).'.json',json_encode(['to'=>$recipient,'subject'=>$subject,'body'=>$message],JSON_THROW_ON_ERROR),LOCK_EX)===false) throw new RuntimeException('Local mail failed.');
     } else {
         $from=$c['mail_from'] ?? ''; if (!filter_var($from,FILTER_VALIDATE_EMAIL)||preg_match('/[\r\n]/',$from)) throw new RuntimeException('Sender missing.');
-        if (!mail($user['email'],$subject,$message,['From'=>$from,'Content-Type'=>'text/plain; charset=UTF-8'])) throw new RuntimeException('Mail delivery failed.');
+        if (!mail($recipient,$subject,$message,['From'=>$from,'Content-Type'=>'text/plain; charset=UTF-8'])) throw new RuntimeException('Mail delivery failed.');
     }
 }
 function unify_send_safely(array $user, string $purpose): void {

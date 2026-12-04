@@ -173,7 +173,14 @@ CREATE TABLE IF NOT EXISTS unify_network_settings (
  discoverable INTEGER NOT NULL DEFAULT 1,
  show_university INTEGER NOT NULL DEFAULT 0,
  show_city INTEGER NOT NULL DEFAULT 0,
+ email_requests INTEGER NOT NULL DEFAULT 1,
  updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS unify_connection_mail (
+ sender_id VARCHAR(32) NOT NULL,
+ recipient_id VARCHAR(32) NOT NULL,
+ attempted_at BIGINT NOT NULL,
+ PRIMARY KEY(sender_id,recipient_id)
 );
 CREATE TABLE IF NOT EXISTS unify_profile_photos (
  user_id VARCHAR(32) PRIMARY KEY,

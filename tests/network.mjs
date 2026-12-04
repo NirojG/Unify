@@ -1,7 +1,9 @@
-export async function testNetwork({owner,third,guest,check,photo}) {
+export async function testNetwork({owner,third,guest,check,photo,connectionMail,prepareMail,failMail}) {
   const a=(await owner.call("session")).data.user.id;
   const b=(await third.call("session")).data.user.id;
   const settings={discoverable:true,show_university:false,show_city:false};
+  check((await third.call('network-settings',{})).data.settings.email_requests===true,'Verified accounts have connection-request email notifications enabled');
+  check((await third.call('network-settings',{settings:{...settings,email_requests:'yes'}})).status===422,'Email preference validates boolean values');
   for(const [question,expected]of [
     ['How do I find someone on Unify, connect with them and start a personal chat?','there are no interest filters'],
     ['How do I use the Inbox?','Search conversations'],
@@ -27,6 +29,12 @@ export async function testNetwork({owner,third,guest,check,photo}) {
   let start=await owner.call("connection-start",{user_id:b});
   check(start.status===200&&start.data.state==="pending","Connection request works without a note");
   const id=start.data.id;
+  let mail=await connectionMail();
+  check(mail.length===1&&mail[0].to==='third@example.test','A newly created request emails its verified recipient');
+  check(mail[0].body.includes('/dashboard.html?connections=received#connections')&&mail[0].body.includes('#profile'),'Email links to signed-in request review and notification settings');
+  check(!mail[0].body.includes('owner@example.test')&&!mail[0].body.includes('Updated Name'),'Request email does not disclose sender email or profile details');
+  await owner.call('connection-start',{user_id:b,message:'Duplicate private note'});
+  check((await connectionMail()).length===1,'Repeated request does not send duplicate email or leak a request note');
   check((await third.call("connection-start",{user_id:a})).data.state==="pending","Crossed requests do not bypass acceptance");
   check((await owner.call("connections",{view:"sent"})).data.people.some(p=>p.id===b),"Sender sees pending request separately");
   check((await third.call("connections",{view:"received"})).data.people.some(p=>p.id===a),"Recipient sees incoming request separately");
@@ -35,6 +43,7 @@ export async function testNetwork({owner,third,guest,check,photo}) {
   check((await owner.call("connection-cancel",{id})).status===200,"Sender can withdraw request");
   check((await third.call("connection-decide",{id,decision:"accepted"})).status===403,"Withdrawn request cannot be accepted");
   check((await owner.call("connection-start",{user_id:b,message:"Hello again"})).data.id===id,"Reconnect reuses pair without duplicate threads");
+  check((await connectionMail()).length===1,'Withdrawing and resending cannot bypass the 24-hour pair email cooldown');
   await third.call("connection-decide",{id,decision:"accepted"});
   check((await owner.call("connections",{view:"accepted"})).data.people.some(p=>p.id===b&&p.connection.can_message),"Accepted connection enables messaging");
   const key="ab".repeat(16);
@@ -70,5 +79,26 @@ export async function testNetwork({owner,third,guest,check,photo}) {
   await third.call("block-user",{user_id:a,enabled:false});
   await owner.call("profile-photo-delete",{});
   check((await owner.call("network-settings",{})).data.photo_version===0,"Owner can delete their profile photo");
+  prepareMail(b,'clear');
+  await third.call('network-settings',{settings:{...settings,email_requests:false}});
+  await third.call('network-settings',{settings});
+  check((await third.call('network-settings',{})).data.settings.email_requests===false,'Older privacy forms preserve the email opt-out');
+  check((await owner.call('connection-start',{user_id:b,message:'Opted out private note'})).data.created,'Opting out does not prevent in-app connection requests');
+  check((await connectionMail()).length===1,'Opted-out recipient receives no request email');
+  check((await third.call('notifications',{filter:'connections'})).data.notifications.some(n=>n.target_id===id),'Opted-out recipient still receives in-app alerts');
+  await owner.call('connection-cancel',{id});
+  await third.call('network-settings',{settings:{...settings,email_requests:true}});
+  prepareMail(b,'cap');
+  check((await owner.call('connection-start',{user_id:b})).data.created,'Recipient email cap does not block connection creation');
+  check((await connectionMail()).length===1,'Recipient hourly cap suppresses excess notification email');
+  await owner.call('connection-cancel',{id});prepareMail(b,'clear');
+  await failMail(true);
+  try{
+    check((await owner.call('connection-start',{user_id:b})).data.created,'Mail transport failure does not roll back a connection request');
+    check((await third.call('connections',{view:'received'})).data.people.some(p=>p.id===a),'Request remains reviewable after mail failure');
+  }finally{await failMail(false);}
+  await owner.call('connection-start',{user_id:b});
+  check((await connectionMail()).length===1,'Failed mail is not repeatedly resent by duplicate requests');
+  await owner.call('connection-cancel',{id});
   await owner.call("network-settings",{settings});
 }

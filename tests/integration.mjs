@@ -546,7 +546,18 @@ try {
   check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
   const photo=spawnSync(php,[...flags,...(process.env.UNIFY_TEST_NO_GD?["-d","extension=gd"]:[]),"-r","$im=imagecreatetruecolor(256,256); ob_start(); imagejpeg($im); echo base64_encode(ob_get_clean());"],{env,encoding:"utf8"});
   assert.equal(photo.status,0,photo.stderr);
-  await testNetwork({owner,third,guest,check,photo:photo.stdout});
+  await testNetwork({owner,third,guest,check,photo:photo.stdout,prepareMail(recipient,mode){
+    assert.match(recipient,/^[a-f0-9]{32}$/);
+    const code=`require ${JSON.stringify(path.join(root,"server/lib.php").replaceAll("\\","/"))}; $db=unify_db(); $s=$db->prepare('DELETE FROM unify_connection_mail WHERE recipient_id=?'); $s->execute(['${recipient}']); ${mode==='cap'?`$s=$db->prepare('INSERT INTO unify_connection_mail(sender_id,recipient_id,attempted_at) VALUES(?,?,?)'); for($i=0;$i<5;$i++)$s->execute([bin2hex(random_bytes(16)),'${recipient}',time()]);`:''}`;
+    const seeded=spawnSync(php,[...flags,"-r",code],{env,encoding:"utf8"});assert.equal(seeded.status,0,seeded.stderr);
+  },async failMail(enabled){
+    const value={...config,...(enabled?{mail_directory:path.join(local,"missing-mail-directory")}:{})};
+    await writeFile(configFile,`<?php return json_decode(base64_decode('${Buffer.from(JSON.stringify(value)).toString("base64")}'),true);`);
+  },async connectionMail(){
+    const files=await readdir(path.join(local,"mail"));
+    const messages=await Promise.all(files.map(file=>readFile(path.join(local,"mail",file),"utf8").then(JSON.parse)));
+    return messages.filter(mail=>mail.subject==='You have a new connection request on Unify');
+  }});
   await testSocial({owner,visitor,third,guest,check,seedMessages(thread,userId,count){
     const code = `require ${JSON.stringify(path.join(root,"server/lib.php").replaceAll("\\","/"))}; $db=unify_db(); $start=(int)$db->query("SELECT MAX(sequence_no) FROM unify_social_messages WHERE thread_id='${thread}'")->fetchColumn(); $s=$db->prepare('INSERT INTO unify_social_messages(id,thread_id,sequence_no,user_id,body,created_at) VALUES(?,?,?,?,?,?)'); for($i=1;$i<=${count};$i++)$s->execute([bin2hex(random_bytes(16)),'${thread}',$start+$i,'${userId}','Pagination fixture '.$i,time()]);`;
     const seeded=spawnSync(php,[...flags,"-r",code],{env,encoding:"utf8"});assert.equal(seeded.status,0,seeded.stderr);
