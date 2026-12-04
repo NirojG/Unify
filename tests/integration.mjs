@@ -35,8 +35,7 @@ const flags = [
   "extension=pdo_sqlite",
   "-d",
   "extension=curl",
-  "-d",
-  "extension=gd",
+  ...(process.env.UNIFY_TEST_NO_GD ? [] : ["-d", "extension=gd"]),
   "-d",
   `session.save_path=${path.join(local, "sessions")}`,
 ];
@@ -89,7 +88,7 @@ class Client {
       this.cookie = cookies.map((c) => c.split(";")[0]).join("; ");
     let data;
     try {
-      data = await response.json();
+      data = response.headers.get("content-type")?.startsWith("image/") ? {image:Buffer.from(await response.arrayBuffer())} : await response.json();
     } catch {
       data = {};
     }
@@ -545,7 +544,7 @@ try {
   check((await owner.call("post-delete", {id:"invalid"})).status === 422, "Deletion rejects malformed identifiers");
   check((await owner.call("chat", {message:"Help me understand this job listing. Advert excerpt: Full-time work with a regular daytime shift schedule."})).status === 503, "Job schedules use the general AI route instead of academic previews");
   check((await owner.call("chat", {message:"What should I check about the shift schedule?"})).status === 503, "Job schedule follow-ups do not become study previews");
-  const photo=spawnSync(php,[...flags,"-r","$im=imagecreatetruecolor(32,32); ob_start(); imagepng($im); echo base64_encode(ob_get_clean());"],{env,encoding:"utf8"});
+  const photo=spawnSync(php,[...flags,...(process.env.UNIFY_TEST_NO_GD?["-d","extension=gd"]:[]),"-r","$im=imagecreatetruecolor(256,256); ob_start(); imagejpeg($im); echo base64_encode(ob_get_clean());"],{env,encoding:"utf8"});
   assert.equal(photo.status,0,photo.stderr);
   await testNetwork({owner,third,guest,check,photo:photo.stdout});
   await testSocial({owner,visitor,third,guest,check,seedMessages(thread,userId,count){

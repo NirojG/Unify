@@ -1,6 +1,41 @@
 <?php
 declare(strict_types=1);
 
+// For hosts without GD: accept only the browser's bounded square JPEG and
+// rebuild its marker stream without EXIF, XMP, ICC, comments or trailing data.
+function unify_network_clean_jpeg(string $bytes): ?string {
+    $size=strlen($bytes);if($size<4||$size>45000||substr($bytes,0,2)!=="\xFF\xD8")return null;
+    $out="\xFF\xD8";$pos=2;$frame=false;$scan=false;
+    while($pos<$size){
+        if(ord($bytes[$pos])!==255)return null;
+        while($pos<$size&&ord($bytes[$pos])===255)$pos++;
+        if($pos>=$size)return null;$marker=ord($bytes[$pos++]);
+        if($marker===0xD9)return $frame&&$scan&&$pos===$size?$out."\xFF\xD9":null;
+        if($marker===0||$marker===0xD8||$marker===1||($marker>=0xD0&&$marker<=0xD7)||$pos+2>$size)return null;
+        $length=unpack('n',substr($bytes,$pos,2))[1];if($length<2||$pos+$length>$size)return null;
+        $segment=substr($bytes,$pos,$length);$pos+=$length;
+        if(in_array($marker,[0xC0,0xC2],true)){
+            if($frame||$length<11||ord($segment[2])!==8)return null;
+            $height=unpack('n',substr($segment,3,2))[1];$width=unpack('n',substr($segment,5,2))[1];$components=ord($segment[7]);
+            if($width!==256||$height!==256||!in_array($components,[1,3],true)||$length!==8+3*$components)return null;$frame=true;
+        }elseif($marker>=0xC0&&$marker<=0xCF&&!in_array($marker,[0xC4],true))return null;
+        if(($marker>=0xE0&&$marker<=0xEF)||$marker===0xFE)continue;
+        if(!in_array($marker,[0xC0,0xC2,0xC4,0xDB,0xDD,0xDA],true))return null;
+        $out.="\xFF".chr($marker).$segment;
+        if($marker===0xDA){
+            if(!$frame||$length<8)return null;$components=ord($segment[2]);
+            if($components<1||$components>3||$length!==6+2*$components)return null;$scan=true;$start=$pos;
+            while($pos<$size){
+                if(ord($bytes[$pos])!==255){$pos++;continue;}
+                if($pos+1>=$size)return null;$next=ord($bytes[$pos+1]);
+                if($next===0||($next>=0xD0&&$next<=0xD7)){$pos+=2;continue;}break;
+            }
+            if($pos===$start)return null;$out.=substr($bytes,$start,$pos-$start);
+        }
+    }
+    return null;
+}
+
 function unify_network_relationship(?array $row,string $uid): array {
     if(!$row)return ['id'=>'','state'=>'none','direction'=>'','can_connect'=>true,'can_message'=>false];
     $incoming=$row['recipient_id']===$uid;$state=$row['state'];
@@ -40,19 +75,23 @@ function unify_network_dispatch(string $action,array $body): void {
             $sql.=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' ON DUPLICATE KEY UPDATE discoverable=VALUES(discoverable),show_university=VALUES(show_university),show_city=VALUES(show_city),updated_at=VALUES(updated_at)':' ON CONFLICT(user_id) DO UPDATE SET discoverable=excluded.discoverable,show_university=excluded.show_university,show_city=excluded.show_city,updated_at=excluded.updated_at';
             unify_sql($sql,[$uid,(int)$values['discoverable'],(int)$values['show_university'],(int)$values['show_city'],time()]);
         }
-        unify_json(['settings'=>unify_network_settings($uid),'photo_version'=>(int)unify_sql('SELECT updated_at FROM unify_profile_photos WHERE user_id=?',[$uid])->fetchColumn(),'photo_supported'=>function_exists('imagecreatefromstring')]);
+        unify_json(['settings'=>unify_network_settings($uid),'photo_version'=>(int)unify_sql('SELECT updated_at FROM unify_profile_photos WHERE user_id=?',[$uid])->fetchColumn(),'photo_supported'=>function_exists('getimagesizefromstring')]);
     }
     if($action==='profile-photo-upload'){
         unify_limit('profile-photo',$uid,15,150);
-        if(!function_exists('imagecreatefromstring'))unify_fail(503,'Photo processing is not enabled on this server yet.');
         $encoded=unify_text($body,'image',60000);$bytes=base64_decode($encoded,true);
         if($bytes===false||strlen($bytes)>45000)unify_fail(422,'Choose a smaller photo.');
         $info=@getimagesizefromstring($bytes);
         if(!$info||!in_array($info['mime']??'',['image/jpeg','image/png','image/webp'],true)||$info[0]>512||$info[1]>512||$info[0]<16||$info[1]<16)unify_fail(422,'Use a JPEG, PNG or WebP photo, resized to at most 512 pixels.');
+        if(!function_exists('imagecreatefromstring')){
+            $clean=unify_network_clean_jpeg($bytes);
+            if($clean===null)unify_fail(422,'Choose a photo through your profile so it can be cropped to a square JPEG.');
+        }else{
         $source=@imagecreatefromstring($bytes);if(!$source)unify_fail(422,'This photo could not be processed.');
         $output=imagecreatetruecolor(256,256);$white=imagecolorallocate($output,255,255,255);imagefill($output,0,0,$white);
         $side=min($info[0],$info[1]);imagecopyresampled($output,$source,0,0,(int)(($info[0]-$side)/2),(int)(($info[1]-$side)/2),256,256,$side,$side);
         ob_start();imagejpeg($output,null,82);$clean=ob_get_clean();imagedestroy($source);imagedestroy($output);
+        }
         if(!is_string($clean)||strlen($clean)>60000)unify_fail(422,'This photo is too detailed. Try another one.');
         $version=(int)floor(microtime(true)*1000);$sql='INSERT INTO unify_profile_photos(user_id,content,updated_at) VALUES(?,?,?)';
         $sql.=unify_db()->getAttribute(PDO::ATTR_DRIVER_NAME)==='mysql'?' ON DUPLICATE KEY UPDATE content=VALUES(content),updated_at=VALUES(updated_at)':' ON CONFLICT(user_id) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at';

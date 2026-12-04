@@ -104,7 +104,7 @@
       const data=await request("network-settings");photoVersion=data.photo_version;
       $("profilePhotoPreview").replaceChildren(avatar(user,"profile"));$("removeProfilePhoto").hidden=!photoVersion;
       $("profilePhotoInput").disabled=!data.photo_supported;
-      if(!data.photo_supported)$("profilePhotoStatus").textContent="Photo processing is unavailable on this server.";
+      $("profilePhotoStatus").textContent=data.photo_supported?"":"Photo processing is unavailable on this server.";
       $("networkDiscoverable").checked=data.settings.discoverable;$("networkShowUniversity").checked=data.settings.show_university;$("networkShowCity").checked=data.settings.show_city;
     }catch(error){$("profilePhotoStatus").textContent=error.message;}
   }

@@ -43,9 +43,18 @@ export async function testNetwork({owner,third,guest,check,photo}) {
   check((await third.call("social-send",{id,message:"After removal"})).status===403,"Removed connection keeps chat read-only");
   check((await third.call("social-thread",{id})).data.messages.length>=3,"Removal retains conversation history");
   check((await owner.call("profile-photo-upload",{image:Buffer.from("<svg/>").toString("base64")})).status===422,"Non-photo payload is rejected");
-  const uploaded=await owner.call("profile-photo-upload",{image:photo});
+  const original=Buffer.from(photo,"base64");
+  const metadata=Buffer.from("private-location-test");
+  const comment=Buffer.concat([Buffer.from([255,254,0,metadata.length+2]),metadata]);
+  const tagged=Buffer.concat([original.subarray(0,2),comment,original.subarray(2)]);
+  const uploaded=await owner.call("profile-photo-upload",{image:tagged.toString("base64")});
   check(uploaded.status===200&&uploaded.data.photo_version>0,"Photo is decoded and re-encoded server-side");
   check((await third.call("avatar&user_id="+a)).headers.get("content-type")==="image/jpeg","Signed-in member can load discoverable JPEG avatar");
+  check(!(await owner.call("avatar&user_id="+a)).data.image.includes(metadata),"Stored photo strips comment metadata");
+  if(process.env.UNIFY_TEST_NO_GD){
+    check((await owner.call("profile-photo-upload",{image:Buffer.concat([original,Buffer.from("trailing data")]).toString("base64")})).status===422,"JPEG fallback rejects trailing payloads");
+    check((await owner.call("profile-photo-upload",{image:original.subarray(0,100).toString("base64")})).status===422,"JPEG fallback rejects truncated streams");
+  }
   check((await guest.call("avatar&user_id="+a)).status===401,"Avatar is not publicly accessible");
   await third.call("block-user",{user_id:a,enabled:true});
   check((await third.call("avatar&user_id="+a)).status===404,"Blocking hides avatar");
