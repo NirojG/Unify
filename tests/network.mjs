@@ -2,6 +2,15 @@ export async function testNetwork({owner,third,guest,check,photo}) {
   const a=(await owner.call("session")).data.user.id;
   const b=(await third.call("session")).data.user.id;
   const settings={discoverable:true,show_university:false,show_city:false};
+  for(const [question,expected]of [
+    ['How do I find someone on Unify, connect with them and start a personal chat?','there are no interest filters'],
+    ['How do I use the Inbox?','Search conversations'],
+    ['How do I manage notifications?','Unread, Connections, Messages or Activity'],
+    ['How do I add a profile photo on Unify?','Save photo']
+  ]){
+    const help=await guest.call('chat',{message:question,history:[]});
+    check(help.status===200&&help.data.category==='app-help'&&help.data.sources.length===0&&help.data.reply.includes(expected),'Service help uses exact interface instructions without private data or a provider');
+  }
   check((await guest.call("people",{})).status===401,"Directory requires sign-in");
   let directory=(await owner.call("people",{})).data.people;
   check(directory.some(p=>p.id===b)&&!directory.some(p=>p.id===a),"Directory includes verified non-posters and excludes self");

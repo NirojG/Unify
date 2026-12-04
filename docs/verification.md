@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 218 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
+`node tests/integration.mjs` starts a temporary local PHP server against a disposable SQLite database and private file-based mail inbox. It currently verifies 222 account, community, forum, request, academic-preview, and private AI history behaviors. Test dates are relative to the execution date.
 
 Coverage includes email verification, single-use recovery links, session revocation, CSRF/origin checks, account ownership, rate limits, posts, private requests and follow-up messages, saved posts, RSVPs, overlapping rental dates, moderation, threaded replies, per-account voting, reply editing/removal, nesting limits, and authenticated academic previews.
 
@@ -85,10 +85,12 @@ The assistant still uses a bounded public-advert excerpt and existing public-sou
 
 ## Connections release, 4 December 2026
 
-The disposable SQLite integration suite passes 218 checks, including verified-member discovery, privacy defaults and opt-out, shared-field search, literal wildcard escaping, optional connection notes, crossed requests, withdrawal, acceptance, removal and read-only history, message retry deduplication, notification filters/revisions, validated photo processing and blocked/unauthenticated avatar access. AI plain-text normalization passes 13 checks. Syntax checks cover 23 JavaScript scripts and 15 PHP files, with 74 publishable files reviewed for credentials and common secret patterns.
+The disposable SQLite integration suite passes 222 checks, including verified-member discovery, privacy defaults and opt-out, shared-field search, literal wildcard escaping, optional connection notes, crossed requests, withdrawal, acceptance, removal and read-only history, message retry deduplication, notification filters/revisions, validated photo processing and blocked/unauthenticated avatar access. AI plain-text normalization passes 13 checks. Syntax checks cover 23 JavaScript scripts and 15 PHP files, with 74 publishable files reviewed for credentials and common secret patterns.
 
 Browser checks at phone width verified no document overflow, Connections cards, removal confirmation, reconnect/withdraw UI, sending and restoring a local personal conversation, group separation and notification filters. These used synthetic local data. Physical keyboards, assistive technology and multi-user load remain untested. Live deployment checks are recorded separately.
 
-The shared-host JPEG fallback passes the full integration suite with GD deliberately disabled (220 checks), plus 12 image-format checks covering baseline/progressive decoding after sanitization, metadata removal, truncated markers, invalid segment lengths, trailing data, dimensions and non-JPEG rejection. GD remains the preferred server decoder when installed. The fallback processes only browser-cropped square JPEGs and is not an arbitrary image decoder.
+The shared-host JPEG fallback passes the full integration suite with GD deliberately disabled (224 checks), plus 12 image-format checks covering baseline/progressive decoding after sanitization, metadata removal, truncated markers, invalid segment lengths, trailing data, dimensions and non-JPEG rejection. GD remains the preferred server decoder when installed. The fallback processes only browser-cropped square JPEGs and is not an arbitrary image decoder.
 
 The browser photo flow was also verified on the existing local server without GD: crop preview, save, authenticated 256-pixel image load and reload persistence all passed using a synthetic local account and the supplied logo as a fixture.
+
+Four integration checks verify built-in service answers for Connections, Inbox, Notifications and profile photos without provider calls. These return exact UI steps, omit unrelated listing sources and do not read private social data.

@@ -1,6 +1,25 @@
 <?php
 declare(strict_types=1);
 
+function unify_app_help(string $question): ?array {
+    if(strlen($question)>600||!preg_match('/\b(how|where|help|explain|can i|what)\b/i',$question)||!preg_match('/\b(unify|inbox|notifications?|connections|profile)\b/i',$question))return null;
+    $reply='';$actions=[];
+    if(preg_match('/\b(connect|connections?|find)\b/i',$question)&&preg_match('/\b(people|someone|person|members?|friends?|requests?|connections)\b/i',$question)){
+        $reply="Open Connections from your dashboard, then Find people. Use Search people to search by name. University and city only match when a member chooses to share them; there are no interest filters.\n\nChoose Connect on their card, add an optional note and send the request. Track it in Sent, where you can withdraw it. The recipient accepts or declines it under Requests.\n\nAfter acceptance, open My connections and choose Message, or open Inbox > Personal. Both people must be connected before sending personal messages. You can remove a connection to make its existing chat read-only, or block the member to stop messages and new requests.\n\nI can explain these steps, but I cannot see your private connections or send requests for you.";
+        $actions=['How do I use the Inbox?','Where can I manage notifications?'];
+    }elseif(preg_match('/\b(inbox|personal chat|group chat)\b/i',$question)){
+        $reply="Open Inbox from your dashboard. Personal contains accepted connections and read-only chats from removed connections. Groups contains activity chats you are eligible to access. Listings opens conversations about listing requests. Use Search conversations within the selected tab.\n\nChoose a conversation to open it. On a phone, use Back to Inbox to return to the list. Pending connection requests are managed in Connections > Requests or Sent.\n\nOpen chats check for new messages about every three seconds while the page is visible. This is in-app updating, not push delivery when the page is closed. I cannot read your private Inbox.";
+        $actions=['How do I connect with someone on Unify?','How do I manage notifications?'];
+    }elseif(preg_match('/\bnotifications?\b/i',$question)){
+        $reply="Open the bell or Notifications from the dashboard. Choose All, Unread, Connections, Messages or Activity. Open an alert to go to its relevant conversation, request or post. You can mark one alert read separately, or use Mark all read for your account.\n\nAlerts cover community replies and likes, connection decisions, listing requests and messages. They update while Unify is open; this version does not send push notifications or notification emails. I cannot inspect your private alerts.";
+        $actions=['How do I use the Inbox?','How do I connect with someone on Unify?'];
+    }elseif(preg_match('/\bprofile\b/i',$question)&&preg_match('/\b(photo|picture|avatar)\b/i',$question)){
+        $reply="Open My account and find Profile photo. Choose photo, select a JPEG, PNG or WebP under 6 MB, review the square preview, then choose Save photo. The image is cropped to 256 pixels and metadata is removed before it is stored.\n\nYour photo is optional and available to eligible signed-in members. Use Remove photo to return to initials. Under Connections privacy, you can control name discovery and opt into university or city sharing. I cannot change your profile for you.";
+        $actions=['How do I find people on Unify?','Where can I manage notifications?'];
+    }
+    return $reply===''?null:['reply'=>$reply,'category'=>'app-help','suggested_actions'=>$actions,'sources'=>[]];
+}
+
 function unify_ai_context(string $question): array {
     $words=preg_split('/[^\p{L}\p{N}]+/u',strtolower($question),-1,PREG_SPLIT_NO_EMPTY)?:[];
     $stop=['what','where','which','when','with','that','this','there','have','does','your','about','from','could','would','should','please','help','find','some','need','want','looking','student','students','unify','finland'];
@@ -20,6 +39,7 @@ function unify_assistant(array $body): array {
     $message=unify_text($body,'message',4000);
     if(function_exists('unify_study_question')&&unify_study_question($message)){$user=unify_require_user();unify_limit('study-chat',$user['id'],60);return unify_study_reply($message,$user);}
     unify_limit('assistant','',15);
+    $help=unify_app_help($message);if($help!==null)return $help;
     $file=(unify_config()['ai_config']??'')?:getenv('UNIFY_AI_CONFIG');
     if(!$file||!is_file($file))unify_fail(503,'UnifyAI is not configured on this server yet.');
     $ai=require $file;if(!is_array($ai)||empty($ai['api_key']))unify_fail(503,'UnifyAI is not configured on this server yet.');
