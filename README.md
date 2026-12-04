@@ -65,7 +65,7 @@ A live institution connection requires an authorized API and account-linking imp
 
 ## Run locally
 
-Requirements: Node.js 20.19+ and PHP 8.2+ with PDO SQLite, cURL, GD, and sessions for development. Production uses PDO MySQL and a configured mail service.
+Requirements: Node.js 20.19+ and PHP 8.2+ with PDO SQLite, cURL, and sessions (GD is recommended for photo re-encoding; a bounded JPEG fallback supports hosts without it) for development. Production uses PDO MySQL and a configured mail service.
 
 ```text
 node scripts/build.mjs

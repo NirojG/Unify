@@ -94,3 +94,11 @@ The shared-host JPEG fallback passes the full integration suite with GD delibera
 The browser photo flow was also verified on the existing local server without GD: crop preview, save, authenticated 256-pixel image load and reload persistence all passed using a synthetic local account and the supplied logo as a fixture.
 
 Four integration checks verify built-in service answers for Connections, Inbox, Notifications and profile photos without provider calls. These return exact UI steps, omit unrelated listing sources and do not read private social data.
+
+## Live Connections deployment, 4 December 2026
+
+The six-query additive network migration completed successfully in the existing Unify MariaDB database through phpMyAdmin. Focused code/assets were uploaded and extracted through cPanel File Manager. Private configuration, runtime database grants, the backend PHP handler and the account's default PHP 7.4 version were preserved.
+
+Live signed-in checks verified member discovery with hidden university/city defaults, Personal/Groups separation, the existing Football activity entry, notification filters, profile privacy defaults and enabled photo selection. PHP GD was unavailable in the backend despite its selected extension profile, so the tested JPEG fallback was deployed; no global PHP-version change was made. Real member messages, connection requests and profile photos were not changed for testing. Photo save/load persistence was exercised locally with synthetic data rather than by replacing a real member's photo.
+
+A live AI how-to request initially invented interest filters. The follow-up correction routes common service questions to exact built-in instructions. Repeating the live question confirmed the actual Find people, Sent, Requests, My connections and Inbox > Personal flow, with no unrelated listing sources. The browser reported no JavaScript errors during these checks. This verifies the release's observed behavior, not multi-user load, physical mobile keyboards or all hosting failure modes.
