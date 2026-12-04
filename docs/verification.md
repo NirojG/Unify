@@ -114,3 +114,9 @@ Local browser checks restored an existing conversation through compact History, 
 The integration suite passes 238 checks. New coverage verifies recipient-only local mail, private-content exclusion, request/settings links, duplicate and withdraw/resend suppression, opt-out persistence across older privacy forms, continued in-app alerts, recipient hourly limits and graceful transport failure. A missing local mail directory simulates failure; no external mail is sent by the suite.
 
 Browser checks verified saving and reloading the email preference and following the request link while signed out, then returning to the incoming Requests tab after email/password login. Existing mail transport and credentials are reused. PHP mail acceptance is not proof of inbox delivery; production delivery needs an actual recipient check.
+
+## Student-focused landing copy, 5 December 2026
+
+Rewrote the landing page around students finding their way through life in Finland and meeting students across universities. Copy addresses all students without separate audience labels or institutional partnership claims. Service cards, AI explanation, onboarding, FAQs, page title and description use concrete examples and preserve the academic-preview boundary. The hero supporting line reads: "Keep your posts, saved finds and conversations in one place."
+
+Only text, page metadata and the hero's descriptive accessibility label changed. Existing markup, classes, stylesheet references and link destinations were compared with the previous source and preserved. Desktop and phone screenshots were reviewed; 390- and 320-pixel viewport checks showed no document overflow. Existing syntax, HTML ID, product-copy and credential checks passed. No backend, account or database changes were needed.
