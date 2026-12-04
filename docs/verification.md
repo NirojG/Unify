@@ -108,3 +108,9 @@ A live AI how-to request initially invented interest filters. The follow-up corr
 The floating assistant no longer shows the generic reassurance row or header subtitle. Its accuracy note names UnifyAI and refers to relevant sources. Embedded mode hides account, sign-out and dashboard/jobs footer navigation while preserving History, New chat and the parent Open full chat action. Non-fragment links in embedded replies or history open a separate tab with opener isolation; in-page chat anchors remain local. The full AI page keeps its normal navigation.
 
 Local browser checks restored an existing conversation through compact History, opened its academic source in a separate dashboard tab, and confirmed the underlying housing route and selected chat remained unchanged. Closing/reopening preserved the chat. The compact layout was visually checked at 390-pixel phone width. Syntax/credential checks and 13 AI plain-text checks passed. No backend or database changes were required.
+
+## Connection-request emails, 4 December 2026
+
+The integration suite passes 238 checks. New coverage verifies recipient-only local mail, private-content exclusion, request/settings links, duplicate and withdraw/resend suppression, opt-out persistence across older privacy forms, continued in-app alerts, recipient hourly limits and graceful transport failure. A missing local mail directory simulates failure; no external mail is sent by the suite.
+
+Browser checks verified saving and reloading the email preference and following the request link while signed out, then returning to the incoming Requests tab after email/password login. Existing mail transport and credentials are reused. PHP mail acceptance is not proof of inbox delivery; production delivery needs an actual recipient check.

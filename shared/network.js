@@ -4,6 +4,9 @@
   const node=(tag,text,className)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;};
   const request=(action,body={})=>UnifyAccount.request(action,body);
   let user=null,view="discover",people=[],more=false,search="",version=0,peer=null,photoVersion=0,pendingPhoto="",confirmWork=null;
+  if(new URLSearchParams(location.search).get("connections")==="received"){
+    view="received";try{sessionStorage.setItem("unify-open-requests","yes");}catch{}
+  }
   const say=text=>$("networkStatus").textContent=text;
   function button(label,work,className="secondary-button") {
     const el=node("button",label,className);el.type="button";
@@ -71,7 +74,7 @@
     }finally{if(ticket===version)$("networkPeople").setAttribute("aria-busy","false");}
   }
   async function show(nextView) {
-    if(!user){$("networkPeople").replaceChildren(node("p","Sign in to find people and connect."));return;}
+    if(!user){const link=node("a","Sign in","account-link");link.href="/auth.html";$("networkPeople").replaceChildren(node("p","Sign in to find people and connect."),link);return;}
     if(nextView)view=nextView;say("");try{await load();}catch(error){say(error.message);}
   }
   async function go(nextView="discover") {
@@ -106,11 +109,12 @@
       $("profilePhotoInput").disabled=!data.photo_supported;
       $("profilePhotoStatus").textContent=data.photo_supported?"":"Photo processing is unavailable on this server.";
       $("networkDiscoverable").checked=data.settings.discoverable;$("networkShowUniversity").checked=data.settings.show_university;$("networkShowCity").checked=data.settings.show_city;
+      $("networkEmailRequests").checked=data.settings.email_requests;
     }catch(error){$("profilePhotoStatus").textContent=error.message;}
   }
   $("networkPrivacyForm").onsubmit=async event=>{
     event.preventDefault();event.submitter.disabled=true;
-    try{await request("network-settings",{settings:{discoverable:$("networkDiscoverable").checked,show_university:$("networkShowUniversity").checked,show_city:$("networkShowCity").checked}});$("networkPrivacyStatus").textContent="Privacy settings saved.";}
+    try{await request("network-settings",{settings:{discoverable:$("networkDiscoverable").checked,show_university:$("networkShowUniversity").checked,show_city:$("networkShowCity").checked,email_requests:$("networkEmailRequests").checked}});$("networkPrivacyStatus").textContent="Privacy and email settings saved.";}
     catch(error){$("networkPrivacyStatus").textContent=error.message;}finally{event.submitter.disabled=false;}
   };
   $("profilePhotoInput").onchange=async()=>{
@@ -130,5 +134,10 @@
     catch(error){$("profilePhotoStatus").textContent=error.message;}finally{$("saveProfilePhoto").disabled=false;}
   };
   $("removeProfilePhoto").onclick=()=>confirm("Remove profile photo?","Your initials will be shown instead. You can upload another photo later.","Remove photo",async()=>{await request("profile-photo-delete");photoVersion=0;pendingPhoto="";$("saveProfilePhoto").hidden=true;await loadProfile();$("profilePhotoStatus").textContent="Profile photo removed.";});
-  window.UnifyNetwork={init(value){user=value;},show,go,connect,avatar,count,loadProfile,reset(){version++;user=null;people=[];peer=null;photoVersion=0;pendingPhoto="";$("networkPeople").replaceChildren();$("profilePhotoPreview").replaceChildren();}};
+  window.UnifyNetwork={init(value){user=value;
+    try{if(user&&sessionStorage.getItem("unify-open-requests")==="yes"){
+      sessionStorage.removeItem("unify-open-requests");view="received";
+      const url=new URL(location.href);url.searchParams.delete("connections");url.hash="connections";history.replaceState(null,"",url);
+    }}catch{}
+  },show,go,connect,avatar,count,loadProfile,reset(){version++;user=null;people=[];peer=null;photoVersion=0;pendingPhoto="";$("networkPeople").replaceChildren();$("profilePhotoPreview").replaceChildren();}};
 })();

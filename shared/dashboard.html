@@ -22,7 +22,7 @@
     <script defer src="/assets/profile-picker.js?v=20261203"></script>
     <link rel="stylesheet" href="/assets/social.css?v=20261204-network" />
     <link rel="stylesheet" href="/assets/network.css?v=20261204-network" />
-    <script defer src="/assets/network.js?v=20261204-network-photo"></script>
+    <script defer src="/assets/network.js?v=20261204-request-email"></script>
     <script defer src="/assets/social.js?v=20261204-network"></script>
     <script defer src="/assets/dashboard.js?v=20261204-network"></script>
     <script defer src="/assets/routes.js"></script>
@@ -358,7 +358,7 @@
             </div>
           </div>
           <section class="profile-network-card" aria-labelledby="profilePhotoTitle"><h2 id="profilePhotoTitle">Profile photo</h2><div class="profile-photo-row"><div id="profilePhotoPreview"></div><div><p>Optional. Your photo is visible to signed-in Unify members.</p><label class="secondary-button photo-choose" for="profilePhotoInput">Choose photo</label><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" /><button id="saveProfilePhoto" type="button" class="account-link" hidden>Save photo</button><button id="removeProfilePhoto" type="button" class="social-text-button" hidden>Remove photo</button></div></div><p id="profilePhotoStatus" role="status" class="form-hint"></p></section>
-          <form id="networkPrivacyForm" class="profile-network-card"><h2>Connections privacy</h2><label><input id="networkDiscoverable" type="checkbox" /> Let signed-in members find me by name</label><label><input id="networkShowUniversity" type="checkbox" /> Show my university to other members</label><label><input id="networkShowCity" type="checkbox" /> Show my city to other members</label><p class="form-hint">University and city stay hidden unless you choose to share them. Hiding from search does not remove existing connections.</p><p id="networkPrivacyStatus" role="status" class="form-hint"></p><button class="secondary-button" type="submit">Save privacy settings</button></form>
+          <form id="networkPrivacyForm" class="profile-network-card"><h2>Connections privacy</h2><label><input id="networkDiscoverable" type="checkbox" /> Let signed-in members find me by name</label><label><input id="networkShowUniversity" type="checkbox" /> Show my university to other members</label><label><input id="networkShowCity" type="checkbox" /> Show my city to other members</label><p class="form-hint">University and city stay hidden unless you choose to share them. Hiding from search does not remove existing connections.</p><h2>Email notifications</h2><label><input id="networkEmailRequests" type="checkbox" /> Email me about new connection requests</label><p class="form-hint">Sent to your verified account email. Request notes and private messages stay in Unify. You can turn these emails off here.</p><p id="networkPrivacyStatus" role="status" class="form-hint"></p><button class="secondary-button" type="submit">Save settings</button></form>
           <form id="profileForm" class="profile-card">
             <label
               >Display name<input
